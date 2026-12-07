@@ -10,7 +10,6 @@
 /vendor/
 
 .vscode
-gulp*
-package*
 
-phing-latest.phar
+project.local.json
+.DS_Store

@@ -1,0 +1,17 @@
+{
+  "name": "virtualdomains",
+  "version": "1.0.0",
+  "description": "Multi-domain support for Joomla!",
+  "main": "index.js",
+  "scripts": {
+    "watch": "cms-dev watch",
+    "package": "cms-dev package"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git@github.com:caincoulton/virtualdomains.git"
+  },
+  "author": "Michael Liebler, Cain Coulton",
+  "license": "http://www.gnu.org/licenses/gpl-2.0.html GNU/GPL",
+  "homepage": "https://github.com/caincoulton/virtualdomains"
+}

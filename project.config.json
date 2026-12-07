@@ -1,0 +1,44 @@
+{
+	"$schema": "./node_modules/@coultoncreation/cms-dev-tools/schemas/joomla.schema.json",
+	"name": "virtualdomains",
+	"platform": "joomla",
+	"artifacts": [{
+        "name": "com_virtualdomains",
+        "type": "component",
+        "projectPath": "./com_virtualdomains",
+        "enabled": true
+    },{
+        "name": "mod_vdlanguages",
+        "type": "module",
+        "client": "site",
+        "projectPath": "./mod_vdlanguages",
+        "enabled": true
+    },{
+        "name": "plg_virtualdomains",
+        "type": "plugin",
+        "category": "system",
+        "projectPath": "./plg_virtualdomains",
+        "enabled": true
+    }],
+	"emails": [],
+	"watch": {
+		"scss": true,
+		"js": true,
+		"emails": false,
+		"sync": true
+	},
+	"build": {
+		"scss": true,
+		"js": true,
+		"emails": false
+	},
+	"package": {
+        "name": "pkg_virtualdomains",
+        "include": [
+            "com_virtualdomains",
+            "mod_vdlanguages",
+            "plg_virtualdomains"
+        ],
+		"output": "./dist"
+	}
+}

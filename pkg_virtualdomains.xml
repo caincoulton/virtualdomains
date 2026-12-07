@@ -2,7 +2,7 @@
 <extension type="package" method="upgrade">
     <name>Virtual Domains</name>
     <packagename>virtualdomains</packagename>
-    <version>4.0.0</version>
+    <version>5.0.0</version>
     <creationDate>February 2022</creationDate>
     {CREDITS}
     <description>
