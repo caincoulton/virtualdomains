@@ -4,6 +4,7 @@
  * @copyright	Copyright (C) 2014, Michael Liebler. All rights reserved.
  * @license #http://www.gnu.org/licenses/gpl-2.0.html GNU/GPL
  */
+
 // no direct access
 defined('_JEXEC') or die('Restricted access');
 
@@ -12,46 +13,31 @@ use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Layout\LayoutHelper;
 use Joomla\CMS\Router\Route;
+use Joomla\CMS\Session\Session;
+
+/** @var \Janguo\Component\VirtualDomains\Administrator\View\VirtualDomains\HtmlView $this */
+
+HTMLHelper::_('bootstrap.modal');
+
+/** @var \Joomla\CMS\WebAsset\WebAssetManager $wa */
+$wa = $this->getDocument()->getWebAssetManager();
+$wa->useScript('table.columns')
+    ->useScript('multiselect');
+
+$user      = $this->getCurrentUser();
+$userId    = $user->id;
+$listOrder = $this->escape($this->state->get('list.ordering'));
+$listDirn  = $this->escape($this->state->get('list.direction'));
+$saveOrder	= $listOrder == 'a.ordering';
+
+if ($saveOrder && !empty($this->items)) {
+	$saveOrderingUrl = 'index.php?option=com_virtualdomains&task=virtualdomains.saveOrderAjax&tmpl=component&' . Session::getFormToken() . '=1';
+	HTMLHelper::_('draggablelist.draggable');
+}
 
 $app = Factory::getApplication();
 
-HTMLHelper::_('behavior.multiselect');
-
-$user		= Factory::getUser();
-$userId		= $user->get('id');
-$listOrder	= $this->escape($this->state->get('list.ordering'));
-$listDirn	= $this->escape($this->state->get('list.direction'));
-$archived	= $this->state->get('filter.published') == 2 ? true : false;
-$trashed	= $this->state->get('filter.published') == -2 ? true : false;
-$params		= (isset($this->state->params)) ? $this->state->params : new JObject;
-$saveOrder	= $listOrder == 'ordering';
-if ($saveOrder)
-{
-	$saveOrderingUrl = 'index.php?option=com_virtualdomains&task=virtualdomains.saveOrderAjax&tmpl=component';
-	HTMLHelper::_('sortablelist.sortable', 'articleList', 'adminForm', strtolower($listDirn), $saveOrderingUrl);
-}
-$sortFields = $this->getSortFields();
-
 ?>
-<style>.romacron {height:100%; width:100%;left:10%!important; top:10%!important;}</style>
-<script type="text/javascript">
-	Joomla.orderTable = function()
-	{
-		table = document.getElementById("sortTable");
-		direction = document.getElementById("directionTable");
-		order = table.options[table.selectedIndex].value;
-		if (order != '<?php echo $listOrder; ?>')
-		{
-			dirn = 'asc';
-		}
-		else
-		{
-			dirn = direction.options[direction.selectedIndex].value;
-		}
-		Joomla.tableOrdering(order, dirn, '');
-	}
-</script>
-
 <form action="<?php echo Route::_('index.php?option=com_virtualdomains&view=virtualdomains');?>"
 	method="post" name="adminForm" id="adminForm">
 
@@ -71,143 +57,133 @@ $sortFields = $this->getSortFields();
 						<?php echo Text::_('JGLOBAL_NO_MATCHING_RESULTS'); ?>
 					</div>
 				<?php else : ?>
-                    <div id="editcell">
-                        <table class="adminlist table table-striped" id="articleList">
-                            <thead>
-                                <tr>
-                                    <th width="1%" class="nowrap center hidden-phone"><?php echo HTMLHelper::_('grid.sort', '<i class="icon-menu-2"></i>', 'ordering', $listDirn, $listOrder, null, 'asc', 'JGRID_HEADING_ORDERING'); ?>
-                                    </th>
+                    <table class="table" id="domainList">
+                        <caption class="visually-hidden">
+                            <?php echo Text::_('COM_VIRTUALDOMAINS_VIRTUALDOMAINS_TABLE_CAPTION'); ?>,
+                            <span id="orderedBy"><?php echo Text::_('JGLOBAL_SORTED_BY'); ?> </span>,
+                            <span id="filteredBy"><?php echo Text::_('JGLOBAL_FILTERED_BY'); ?></span>
+                        </caption>
+                        <thead>
+                            <tr>
+                                <td class="w-1 text-center">
+                                    <?php echo HTMLHelper::_('grid.checkall'); ?>
+                                </td>
+                                <th scope="col" class="w-1 text-center d-none d-md-table-cell">
+                                    <?php echo HTMLHelper::_('searchtools.sort', '', 'a.ordering', $listDirn, $listOrder, null, 'asc', 'JGRID_HEADING_ORDERING', 'icon-sort'); ?>
+                                </th>
+                                <th scope="col" class="w-1 text-center">
+                                    <?php echo Text::_('JSTATUS'); ?>
+                                </th>
+                                <th scope="col">
+                                    <?php echo HTMLHelper::_('searchtools.sort', 'COM_VIRTUALDOMAINS_DOMAIN', 'a.domain', $listDirn, $listOrder ); ?>
+                                </th>
+                                <th scope="col">
+                                    <?php echo HTMLHelper::_('searchtools.sort', 'TEMPLATE', 'a.template', $listDirn, $listOrder ); ?>
+                                </th>
+                                <th scope="col">
+                                    <?php echo Text::_('HOST_CHECK');?>
+                                </th>
+                                <th scope="col" class="w-1 text-center">
+                                    <?php echo Text::_('DEFAULT_DOMAIN'); ?>
+                                </th>
+                                <th scope="col" class="text-center">
+                                    <?php echo Text::_('View');?>
+                                </th>
+                                <th scope="col" class="w-5 d-none d-md-table-cell">
+                                    <?php echo HTMLHelper::_('searchtools.sort', 'JGRID_HEADING_ID', 'a.id', $listDirn, $listOrder); ?>
+                                </th>
+                            </tr>         				
+                        </thead>
+                        <tbody <?php if ($saveOrder) :
+                            ?> class="js-draggable" data-url="<?php echo $saveOrderingUrl; ?>" data-direction="<?php echo strtolower($listDirn); ?>" data-nested="true"<?php
+                               endif; ?>>
+                        <?php
 
-                                    <th width="20"><input type="checkbox" name="checkall-toggle" class="form-check-input"
-                                        value="" title="(<?php echo Text::_('JGLOBAL_CHECK_ALL'); ?>"
-                                        onclick="Joomla.checkAll(this)" />
-                                    </th>
-                                    <th class="title"><?php echo HTMLHelper::_('grid.sort', 'Domain', 'a.domain', $listDirn, $listOrder ); ?>
-                                    </th>
-                                    <th class="title"><?php echo HTMLHelper::_('grid.sort', 'Template', 'a.template', $listDirn, $listOrder ); ?>
-                                    </th>
-                                    <th class="title"><?php echo Text::_('HOST_CHECK');?></th>							
-                                    <th class="title"><?php echo HTMLHelper::_('grid.sort', 'Default_Domain', 'a.home', $listDirn, $listOrder ); ?>
-                                    </th>
-                                    <th class="title"><?php echo HTMLHelper::_('grid.sort', 'JSTATUS', 'a.published', $listDirn, $listOrder ); ?>
-                                    </th>
-                                    <th width="13%" class="title"><?php echo Text::_('Preview');?> </th>
-                                    <th class="title"><?php echo HTMLHelper::_('grid.sort', 'Id', 'a.id', $listDirn, $listOrder ); ?>
-                                    </th>
-                                </tr>         				
-                            </thead>
-                            <tfoot>
-                                <tr>
-                                    <td colspan="12"><?php echo $this->pagination->getListFooter(); ?>
-                                    </td>
-                                </tr>
-                            </tfoot>
-                            <tbody>
-                                <?php
-                                if (count($this->items)) :
-                                foreach ($this->items as $i => $item) :
+                            foreach ($this->items as $i => $item) :
                                 $ordering  = ($listOrder == 'ordering');
-                                $canCheckin = $user->authorise('core.manage',     'com_checkin') || $item->checked_out == $userId || $item->checked_out == 0;
                                 $canCreate  = $user->authorise('core.create');
                                 $canEdit    = $user->authorise('core.edit');
                                 $canChange  = $user->authorise('core.edit.state');
-                                    
-                                $disableClassName = '';
-                                $disabledLabel	  = '';
-                                if (!$saveOrder) {
-                            $disabledLabel    = Text::_('JORDERINGDISABLED');
-                            $disableClassName = 'inactive tip-top';
-                        }
 
-                        $onclick = "";
-                            
-                        if ($app->input->get('function', null)) {
-                            $onclick= "onclick=\"window.parent.jSelectVirtualdomain_id('".$item->id."', '".$this->escape($item->domain)."', '','id')\" ";
-                        }
-
-                        $link = Route::_( 'index.php?option=com_virtualdomains&view=virtualdomain&task=virtualdomain.edit&id='. $item->id );
-                        $checked = HTMLHelper::_('grid.checkedout', $item, $i );
-                        $preViewModalHandlerLink= "http://". $this->escape( $item->domain );
-                        
-
+                                $preViewModalHandlerLink= "https://". $this->escape( $item->domain );
                         ?>
-                                <tr class="row<?php echo $i % 2; ?>"">
-                                    <td class="order nowrap center hidden-phone"><?php if ($canChange) : ?>
-                                        <span
-                                        class="sortable-handler hasTooltip <?php echo $disableClassName; ?>"
-                                        title="<?php echo $disabledLabel; ?>"> <i class="icon-menu"></i>
-                                    </span> <input type="text" style="display: none" name="order[]"
-                                        size="5" value="<?php echo $item->ordering;?>"
-                                        class="width-20 text-area-order " /> <?php else : ?> <span
-                                        class="sortable-handler inactive"> <i class="icon-menu"></i>
-                                    </span> <?php endif; ?>
-                                    </td>
+                            <tr class="row<?php echo $i % 2; ?>" data-draggable-group="1">
+                                <td class="text-center">
+                                    <?php echo HTMLHelper::_('grid.id', $i, $item->id, false, 'cid', 'cb', $item->name); ?>
+                                </td>
 
-                                    <td><?php echo $checked;  ?></td>
+                                <td class="text-center d-none d-md-table-cell">
+                                <?php
+                                    $iconClass = '';
 
-                                    <td class="nowrap has-context">
-                                        <div class="pull-left">
+                                    if (!$canChange) {
+                                        $iconClass = ' inactive';
+                                    } elseif (!$saveOrder) {
+                                        $iconClass = ' inactive" title="' . Text::_('JORDERINGDISABLED');
+                                    }
+                                    ?>
+                                    <span class="sortable-handler <?php echo $iconClass ?>">
+                                        <span class="icon-ellipsis-v" aria-hidden="true"></span>
+                                    </span>
+                                    <?php if ($canChange && $saveOrder) : ?>
+                                        <input type="text" name="order[]" size="5"
+                                            value="<?php echo $item->ordering; ?>" class="width-20 text-area-order hidden">
+                                    <?php endif; ?>
+                                </td>
 
-                                            <?php if ($canEdit) : ?>
-                                            <a href="<?php  echo $link; ?>"> <?php  echo $this->escape($item->domain); ?>
-                                            </a>
-                                            <?php  else : ?>
+                                <td class="text-center">
+                                    <?php echo HTMLHelper::_('jgrid.published', $item->published, $i, 'virtualdomains.', $canChange, 'cb'); ?>
+                                </td>
+
+                                <th scope="row">
+                                    <div class="break-word">
+
+                                        <?php if ($canEdit) : ?>
+                                            <a href="<?php echo Route::_( 'index.php?option=com_virtualdomains&view=virtualdomain&task=virtualdomain.edit&id='. $item->id) ?>"><?php echo $this->escape($item->domain); ?></a>
+                                        <?php  else : ?>
                                             <?php  echo $this->escape($item->domain); ?>
-                                            <?php  endif; ?>
+                                        <?php  endif; ?>
 
-                                        </div>
-                                        <div class="pull-left">
-                                            <?php
-                                            // Create dropdown items
-                                            HTMLHelper::_('dropdown.edit', $item->id, 'virtualdomain.');
-                                            HTMLHelper::_('dropdown.divider');
-                                            if ($item->published) :
-                                            HTMLHelper::_('dropdown.unpublish', 'cb' . $i, 'virtualdomains.');
-                                            else :
-                                            HTMLHelper::_('dropdown.publish', 'cb' . $i, 'virtualdomains.');
-                                            endif;
-                                            HTMLHelper::_('dropdown.divider');
-                                            HTMLHelper::_('dropdown.trash', 'cb' . $i, 'virtualdomains.');									
-                                            HTMLHelper::_('dropdown.divider');
-                                            // render dropdown list
-                                            echo HTMLHelper::_('dropdown.render');
-                                            ?>
-                                        </div>
-                                    </td>														
-                                    <td><?php echo $item->template; ?></td>
-                                    <td ><span data-host="<?php echo $item->domain; ?>" class="hostcheck"></span></td>														
-                                    <td><?php echo HTMLHelper::_('jgrid.isdefault', $item->home != '0' , $i, 'virtualdomains.', $item->home!='1');?></td>
-                                    <td><?php echo HTMLHelper::_('jgrid.published', $item->published, $i, 'virtualdomains.', $canChange, 'cb'); ?>
-                                    </td>
-                                <td style="text-align:center"><a class="modal" title="<?php Text::_('TEST OUT DOMAIN')?>"  href="<?php echo $preViewModalHandlerLink;?>" rel="{classWindow:'testingFrame',handler: 'iframe', size:{x: <?php echo $this->params->get('framewidth',400) ?>, y:<?php echo $this->params->get('frameheight',400) ?>}}"><?php echo Text::_('Preview')?></a></td>
-                                    <td><?php echo $item->id; ?></td>
-                                </tr>
-                                <?php
+                                    </div>
+                                </th>	
 
-                                endforeach;
-                                else:
-                                ?>
-                                <tr>
-                                    <td colspan="12"><?php echo Text::_( 'There are no items present' ); ?>
-                                    </td>
-                                </tr>
-                                <?php
-                                endif;
-                                ?>
-                            </tbody>
-                        </table>
-                    </div>
+                                <td class="small d-none d-md-table-cell">
+                                    <?php echo $item->template; ?>
+                                </td>
+                                <td class="small d-none d-md-table-cell">
+                                    <span data-host="<?php echo $item->domain; ?>" class="hostcheck" data-published="<?php echo $item->published; ?>"></span>
+                                </td>														
+                                <td class="text-center d-none d-md-table-cell">
+                                    <?php echo HTMLHelper::_('jgrid.isdefault', $item->home != '0' , $i, 'virtualdomains.', $item->home!='1');?>
+                                </td>
+                                <td class="text-center d-none d-md-table-cell">
+                                    <a
+                                        href="<?php echo $preViewModalHandlerLink; ?>"
+                                        target="_blank"
+                                        class="btn btn-sm btn-outline-primary"
+                                    >
+                                        <?php echo Text::_('View'); ?>
+                                    </a>
+                                </td>
+                                <td class="d-none d-md-table-cell">
+                                    <?php echo $item->id; ?>
+                                </td>
+                            </tr>
+                            <?php
+
+                            endforeach;
+                        ?>
+                        </tbody>
+                    </table>
                     
+                    <?php // Load the pagination. ?>
+                    <?php echo $this->pagination->getListFooter(); ?>
 
                 <?php endif; ?>
 
-                <input type="hidden" name="option" value="com_virtualdomains" /> 
-                <input type="hidden" name="task" value="virtualdomain" /> 
-                <input type="hidden" name="view" value="virtualdomains" /> 
-                <input type="hidden" name="boxchecked" value="0" /> 
-                <input type="hidden" name="filter_order" value="<?php echo $listOrder; ?>" />
-                <input type="hidden" name="filter_order_Dir" value="" />
-                <?php echo HTMLHelper::_( 'form.token' ); ?>
+                <input type="hidden" name="task" value="">
+                <input type="hidden" name="boxchecked" value="0">
+                <?php echo HTMLHelper::_('form.token'); ?>
             </div>
 
         </div>

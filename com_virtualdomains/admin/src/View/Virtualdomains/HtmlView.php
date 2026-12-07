@@ -109,50 +109,44 @@ class HtmlView extends BaseHtmlView
 	 */
 	protected function addToolbar()
 	{
-
 		$canDo = VirtualDomainsHelper::getActions();
-		$user = Factory::getUser();
-
+		$toolbar = Toolbar::getInstance('toolbar');
+		// $toolbar = $this->getDocument()->getToolbar(); // Joomla 5+ 
 		
 		ToolbarHelper::title( Text::_( 'Virtual Domains' ), 'generic.png' );
 
 		if ($canDo->get('core.create')) 
 		{
-			ToolbarHelper::addNew('virtualdomain.add');
+			$toolbar->addNew('virtualdomain.add');
 		}
 
-		if (($canDo->get('core.edit')))
-		{
-			ToolbarHelper::editList('virtualdomain.edit');
-		}
+		if ($canDo->get('core.edit.state')) {
+            /** @var  DropdownButton $dropdown */
+            $dropdown = $toolbar->dropdownButton('status-group')
+                ->text('JTOOLBAR_CHANGE_STATUS')
+                ->toggleSplit(false)
+                ->icon('icon-ellipsis-h')
+                ->buttonClass('btn btn-action')
+                ->listCheck(true);
 
-		if ($this->state->get('filter.published') != 2)
-		{
-			ToolbarHelper::publish('virtualdomains.publish', 'JTOOLBAR_PUBLISH', true);
-			ToolbarHelper::unpublish('virtualdomains.unpublish', 'JTOOLBAR_UNPUBLISH', true);
-		}
+            $childBar = $dropdown->getChildToolbar();
 
-		ToolbarHelper::deleteList('', 'virtualdomains.delete');
+            if ($canDo->get('core.edit.state')) {
+                $childBar->publish('virtualdomains.publish')->listCheck(true);
 
-		ToolbarHelper::help('index', true);
-		ToolbarHelper::preferences('com_virtualdomains', '550');	
-	}
+                $childBar->unpublish('virtualdomains.unpublish')->listCheck(true);
 
+                if ($this->state->get('filter.published') != -2) {
+                    $childBar->trash('virtualdomains.trash')->listCheck(true);
+                }
+            }
+        }
 
-	/**
-	 * Returns an array of fields the table can be sorted by
-	 *
-	 * @return  array  Array containing the field name to sort by as the key and display text as value
-	 */
-	protected function getSortFields()
-	{
-		return array(
-				'a.domain' => Text::_('Domain'),
-				'a.template' => Text::_('Template'),
-				'a.home' => Text::_('Default_Domain'),
-				'a.published' => Text::_('JSTATUS'),
-				'a.id' => Text::_('JGRID_HEADING_ID'),
-		);
+        if ($this->state->get('filter.published') == -2 && $canDo->get('core.delete')) {
+            $toolbar->delete('virtualdomains.delete', 'JTOOLBAR_DELETE_FROM_TRASH')
+                ->message('JGLOBAL_CONFIRM_DELETE')
+                ->listCheck(true);
+        }
 	}
 }
 

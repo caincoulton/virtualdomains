@@ -4,17 +4,40 @@ namespace Janguo\Component\VirtualDomains\Administrator\Model;
 
 defined('_JEXEC') or die;
 
+use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
+use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
 use Joomla\CMS\MVC\Model\ListModel;
+use Joomla\Database\ParameterType;
 
 class VirtualDomainsModel extends ListModel
 {
 	/**
-     * Method to auto-populate the model state.
+     * Constructor.
      *
-     * This method should only be called once per instantiation and is designed
-     * to be called on the first call to the getState() method unless the model
-     * configuration flag to ignore the request is set.
+     * @param   array                 $config   An optional associative array of configuration settings.
+     * @param   ?MVCFactoryInterface  $factory  The factory.
+     *
+     * @since   1.6
+     */
+    public function __construct($config = [], ?MVCFactoryInterface $factory = null)
+    {
+        if (empty($config['filter_fields'])) {
+            $config['filter_fields'] = [
+                'id', 'a.id',
+                'domain', 'a.domain',
+                'template', 'a.template',
+                'state', 'a.state',
+                'ordering', 'a.ordering',
+                'published'
+            ];
+        }
+
+        parent::__construct($config, $factory);
+    }
+
+	/**
+     * Method to auto-populate the model state.
      *
      * Note. Calling getState in this method will result in recursion.
      *
@@ -25,35 +48,14 @@ class VirtualDomainsModel extends ListModel
      *
      * @since   1.6
      */
-	protected function populateState($ordering = null, $direction = null)
-	{
-		parent::populateState();
+    protected function populateState($ordering = 'a.ordering', $direction = 'asc')
+    {
+        // Load the parameters.
+        $this->setState('params', ComponentHelper::getParams('com_virtualdomains'));
 
-		$app = Factory::getApplication();
-		$id = $app->input->get('id', 0, 'int');
-		$this->setState('virtualdomainlist.id', $id);			
-		
-		// Load the filter state.
-		$search = $this->getUserStateFromRequest($this->context . '.filter.search', 'filter_search');
-		$this->setState('filter.search', $search);
-
-		$value = $this->getUserStateFromRequest('global.list.limit', 'limit', $app->getCfg('list_limit'));
-		$limit = $value;
-		$this->setState('list.limit', $limit);
-		
-		$value = $this->getUserStateFromRequest($this->context.'.limitstart', 'limitstart', 0);
-		$limitstart = ($limit != 0 ? (floor($value / $limit) * $limit) : 0);
-		$this->setState('list.start', $limitstart);
-		
-		$value = $this->getUserStateFromRequest($this->context.'.ordercol', 'filter_order', $ordering);
-		$this->setState('list.ordering', $value);			
-		
-		$value = $this->getUserStateFromRequest($this->context.'.orderdirn', 'filter_order_Dir', $direction);
-		$this->setState('list.direction', $value);
-
-		$state = $this->getUserStateFromRequest($this->context . '.filter.state', 'filter_state', '', 'string');
-		$this->setState('filter.state', $state);		
-	}
+        // List state information.
+        parent::populateState($ordering, $direction);
+    }
     
 	/**
      * Method to get a store id based on the model configuration state.
@@ -73,6 +75,7 @@ class VirtualDomainsModel extends ListModel
 		// Compile the store id.
 		$id	.= ':'.$this->getState('virtualdomainlist.id');
 		$id .= ':' . $this->getState('filter.state');
+
 		return parent::getStoreId($id);
 	}	
 	
@@ -87,10 +90,23 @@ class VirtualDomainsModel extends ListModel
 	{
 		
 		$db		= $this->getDatabase();
-		$query	= $db->getQuery(true);		
-		$query->select('a.*');
-		$query->from('#__virtualdomain as a');
-	
+		$query	= $db->getQuery(true);
+		
+		$query->select('a.*')
+			->from($db->quoteName('#__virtualdomain', 'a'));
+
+		
+		// Filter by published state
+        $published = (string) $this->getState('filter.published');
+
+        if (is_numeric($published)) {
+            $published = (int) $published;
+            $query->where($db->quoteName('a.published') . ' = :published')
+                ->bind(':published', $published, ParameterType::INTEGER);
+        } elseif ($published === '') {
+            $query->where($db->quoteName('a.published') . ' IN (0, 1)');
+        }
+
 		// Filter by search in title
 		$search = $this->getState('filter.search');
 		if (!empty($search))
@@ -105,24 +121,12 @@ class VirtualDomainsModel extends ListModel
 				$query->where('(a.domain LIKE ' . $search . '  OR a.template LIKE ' . $search . ' )');
 			}
 		}
-				
-		$published = $this->getState('filter.state');
-		
-		if (is_numeric($published))
-		{
-			$query->where('a.published = ' . (int) $published);
-		}
-		elseif ($published === '')
-		{
-			$query->where('(a.published IN (0, 1))');
-		}
 		
 		// Add the list ordering clause.
-		$orderCol = $this->getState('list.ordering', 'ordering');
-		$orderDirn = $this->getState('list.direction', 'ASC');
-		if(empty($orderCol)) $orderCol = 'ordering';
-		if(empty($orderDirn)) $orderDirn = 'DESC'; 		
-		$query->order($db->escape($orderCol . ' ' . $orderDirn));
+        $orderCol  = $this->state->get('list.ordering', 'a.name');
+        $orderDirn = $this->state->get('list.direction', 'ASC');
+		$ordering = $db->escape($orderCol) . ' ' . $db->escape($orderDirn);
+		$query->order($ordering);;
 							
 		return $query;
 	}	

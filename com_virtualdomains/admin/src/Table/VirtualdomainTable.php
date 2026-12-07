@@ -12,10 +12,17 @@ namespace Janguo\Component\VirtualDomains\Administrator\Table;
 
 defined('_JEXEC') or die;
 
-use Joomla\CMS\Table\Table;
-use Joomla\Database\DatabaseDriver;
+use Joomla\CMS\Application\ApplicationHelper;
+use Joomla\CMS\Component\ComponentHelper;
+use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Table\Table;
+use Joomla\CMS\Versioning\VersionableTableInterface;
+use Joomla\Database\DatabaseInterface;
+use Joomla\Database\ParameterType;
+use Joomla\Event\DispatcherInterface;
 use Joomla\Registry\Registry;
+use Joomla\Utilities\ArrayHelper;
 
 /**
 * Jimtawl TableVirtualdomain class
@@ -26,14 +33,20 @@ use Joomla\Registry\Registry;
 class VirtualDomainTable extends Table
 {
 	/**
-	 * Constructor
-	 *
-	 * @param object Database connector object
-	 * @since 1.0
-	 */
-	public function __construct(& $db) 
+     * Constructor
+     *
+     * @param   DatabaseInterface     $db          Database connector object
+     * @param   ?DispatcherInterface  $dispatcher  Event dispatcher for this table
+     *
+     * @since   1.5
+     */
+    public function __construct(DatabaseInterface $db, ?DispatcherInterface $dispatcher = null)
 	{
+		$this->typeAlias = 'com_virtualdomains.virtualdomain';
+
 		parent::__construct('#__virtualdomain', 'id', $db);
+
+		$this->setColumnAlias('published', 'state');
 	}
 
 	/**
@@ -47,10 +60,8 @@ class VirtualDomainTable extends Table
 	*/
 	public function bind($array, $ignore = '')
 	{
-		if ( isset( $array['params'] ) && is_array( $array['params'] ) )
-        {
-            $registry = new Registry;
-			$registry->loadArray($array['params']);
+		if (isset($array['params']) && \is_array($array['params'])) {
+            $registry = new Registry($array['params']);
 			$array['params'] = (string) $registry;
         }		
 		return parent::bind($array, $ignore);		

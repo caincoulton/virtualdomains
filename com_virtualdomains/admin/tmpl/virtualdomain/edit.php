@@ -22,7 +22,7 @@ $wa->useScript('keepalive')
 // Set toolbar items for the page
 $edit		= Factory::getApplication()->input->get('edit', true);
 $text = !$edit ? Text::_( 'New' ) : Text::_( 'Edit' );
-ToolBarHelper::title(   Text::_( 'Virtualdomain' ).': <small><small>[ ' . $text.' ]</small></small>' );
+ToolBarHelper::title(   Text::_( 'Virtual Domain' ).': <small><small>[ ' . $text.' ]</small></small>' );
 ToolBarHelper::apply('virtualdomain.apply');
 ToolBarHelper::save('virtualdomain.save');
 ToolBarHelper::save2new('virtualdomain.save2new');
@@ -44,8 +44,11 @@ if (!$edit) {
 
 			<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'details', Text::_('Details')); ?>
 			<div class="row">
-				<div class="col-lg-9">
-				<?php echo $this->form->renderFieldset('details'); ?>
+				<div class="col-lg-9 pe-lg-5">
+					<?php echo $this->form->renderFieldset('details'); ?>
+				</div>
+				<div class="col-lg-3">
+					<?php echo LayoutHelper::render('joomla.edit.global', $this); ?>
 				</div>
 			</div>
 			<?php echo HTMLHelper::_('uitab.endTab'); ?>

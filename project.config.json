@@ -28,8 +28,8 @@
 		"sync": true
 	},
 	"build": {
-		"scss": true,
-		"js": true,
+		"scss": false,
+		"js": false,
 		"emails": false
 	},
 	"package": {
