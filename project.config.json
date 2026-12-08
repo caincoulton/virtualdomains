@@ -14,7 +14,7 @@
         "projectPath": "./mod_vdlanguages",
         "enabled": true
     },{
-        "name": "plg_virtualdomains",
+        "name": "virtualdomains",
         "type": "plugin",
         "category": "system",
         "projectPath": "./plg_virtualdomains",
@@ -29,7 +29,7 @@
 	},
 	"build": {
 		"scss": false,
-		"js": false,
+		"js": true,
 		"emails": false
 	},
 	"package": {
@@ -37,7 +37,7 @@
         "include": [
             "com_virtualdomains",
             "mod_vdlanguages",
-            "plg_virtualdomains"
+            "plg_system_virtualdomains"
         ],
 		"output": "./dist"
 	}

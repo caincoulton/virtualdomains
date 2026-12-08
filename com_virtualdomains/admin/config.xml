@@ -41,25 +41,4 @@
 		</field>
 
 	</fieldset>
-
-	<fieldset name="PREVIEW_OPTIONS" label="PREVIEW_OPTIONS"
-		description="PREVIEW_OPTIONS">
-
-		<field
-			name="framewidth"
-			type="text"
-			default="600"
-			label="FRAMEWIDTH"
-			description="FRAMEWIDTH_DESC"
-		/>
-
-		<field
-			name="frameheight"
-			type="text"
-			default="400"
-			label="FRAMEHEIGHT"
-			description="FRAMEHEIGHT_DESC"
-		/>
-
-	</fieldset>
 </config>

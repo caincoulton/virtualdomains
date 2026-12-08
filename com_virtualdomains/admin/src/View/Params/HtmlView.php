@@ -12,13 +12,9 @@ namespace Janguo\Component\VirtualDomains\Administrator\View\Params;
 
 defined('_JEXEC') or die;
 
-use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
-use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\MVC\View\GenericDataException;
-use Joomla\CMS\Toolbar\Toolbar;
 use Joomla\CMS\Toolbar\ToolbarHelper;
-use Joomla\Component\Content\Administrator\Helper\ContentHelper;
 use Janguo\Component\VirtualDomains\Administrator\Helper\VirtualDomainsHelper;
 
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
@@ -71,20 +67,13 @@ class HtmlView extends BaseHtmlView
 	 */
 	protected function addToolbar()
 	{
-		
 		$canDo = VirtualDomainsHelper::getActions();
-		$user = Factory::getUser();
 
 		ToolBarHelper::title( Text::_( 'Params' ), 'generic.png' );
 
 		if ($canDo->get('core.create')) 
 		{
 			ToolBarHelper::addNew('param.add');
-		}	
-		
-		if (($canDo->get('core.edit')))
-		{
-			ToolBarHelper::editList('param.edit');
 		}
 
 		if ($canDo->get('core.delete'))
@@ -92,21 +81,7 @@ class HtmlView extends BaseHtmlView
 			ToolBarHelper::deleteList('', 'params.delete');
 		}
 				
-		ToolbarHelper::help('index', true); //#Parameters-Manager
+		ToolbarHelper::help('index', true);
 		ToolBarHelper::preferences('com_virtualdomains', '550');  				
-	}	
-	
-
-	/**
-	 * Returns an array of fields the table can be sorted by
-	 *
-	 * @return  array  Array containing the field name to sort by as the key and display text as value
-	 */
-	protected function getSortFields()
-	{
-		return array(
-		 	          'a.name' => Text::_('Name'),
-	     	          'a.id' => Text::_('JGRID_HEADING_ID'),
-	     		);
 	}	
 }

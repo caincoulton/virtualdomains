@@ -12,11 +12,9 @@ namespace Janguo\Component\VirtualDomains\Administrator\Field;
 
 defined('_JEXEC') or die;
 
-use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Field\ListField;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
-use Joomla\CMS\Filesystem\Folder;
 
 /**
  * Form Field class for the Joomla Framework.
@@ -72,31 +70,47 @@ class VdComponentsField extends ListField
 			));
 	}
 	
-	protected function getOptions() {
-		
-		$options = array();
-		
-		$db	= $this->getDatabase();
+	/**
+	 * Get field options
+	 *
+	 * @return array
+	 */
+	protected function getOptions(): array
+	{
+		$options = [];
+
+		$db = $this->getDatabase();
 		$query = $db->getQuery(true);
-		$query->select('element')
-			->from('#__extensions')
-			->where([
-				'type = "component"',
-				'client_id = 1'
-			]);
-		
-		$db->setQuery($query );
-		
+
+		$query
+			->select($db->quoteName('element'))
+			->from($db->quoteName('#__extensions'))
+			->where($db->quoteName('type') . ' = ' . $db->quote('component'))
+			->where($db->quoteName('client_id') . ' = 1');
+
+		$db->setQuery($query);
+
 		$components = $db->loadObjectList();
 
-		$folders = Folder::folders(JPATH_SITE.'/components');
-		
+		$folders = array_filter(
+			scandir(JPATH_SITE . '/components'),
+			static function ($item) {
+				return $item !== '.'
+					&& $item !== '..'
+					&& is_dir(JPATH_SITE . '/components/' . $item);
+			}
+		);
+
 		foreach ($components as $component) {
-			if (in_array($component->element, $folders)) {
-				$options[] = array('value' => $component->element, 'text' =>$component->element);
+			if (in_array($component->element, $folders, true)) {
+				$options[] = HTMLHelper::_(
+					'select.option',
+					$component->element,
+					$component->element
+				);
 			}
 		}
-		
+
 		return $options;
 	}
 	

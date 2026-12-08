@@ -20,32 +20,35 @@ class VdMenuFilter extends AbstractMenu {
 	/**
 	 *
 	 * Method to Filter Menu Items
-	 * @param array $items - Array of menu item id's
-	 * @param string $filter - show/hide
+	 * @param CMSObject $params - Virtual Domain config object
+	 * @param string $default - Current domains home menu item
 	 */
+	function filterMenus($params, $default) {
+		/** @var SiteApplication */
+		$app = Factory::getApplication();
 
-	function filterMenues($params, $default) {
-		//Menu filter settings for current domain
+		// Menu filter settings for current domain
 		$filter = $params->get( 'menumode' );
 		$items = $params->get( 'menufilter' );
 		$translatations = $params->get( 'translatemenu' );
 
-		$lang =  Factory::getLanguage()->getTag() ;
+		$lang =  $app->getLanguage()->getTag() ;
 
-		//Get the instance
-		$menu = parent::getInstance('site',array());
+		// Get the instance
+		$menu = $app->getMenu(); // parent::getInstance('site',array());
+		$menuItems = $menu->getMenu();
 
-		//Set all defaults on default
-		//TODO: Allow language specific home items
+		// Set all defaults on default
+		// TODO: Allow language specific home items
 		if($default) {
 			$menu->setDefault($default, $lang);
-			$menu->setDefault($default,'*');
+			$menu->setDefault($default, '*');
 			$menu->setDefault($default);
 		}
 
-		//Check each item
-		foreach($menu->_items  as $item) {
-			//Translate if translation available
+		// Check each item
+		foreach($menuItems  as $item) {
+			// Translate if translation available
 			if ($item->home) {
 				if(isset($translatations->$lang) && ($menutranslation = trim($translatations->$lang))) {
 					$item->title = $menutranslation;
@@ -54,15 +57,15 @@ class VdMenuFilter extends AbstractMenu {
 
 			switch($filter) {
 				case "hide":
-					//Delete menu item, if the item id  is in the items list
+					// Delete menu item, if the item id  is in the items list
 					if(in_array($item->id, $items)) {
-						unset($menu->_items[$item->id]);
+						// unset($menu->_items[$item->id]);
 					}
 					break;
 				case "show":
-					//Delete menu item, if the item id  is not in the items list
+					// Delete menu item, if the item id  is not in the items list
 					if(!in_array($item->id, $items)) {
-						unset($menu->_items[$item->id]);
+						// unset($menu->_items[$item->id]);
 					}
 			}
 		}

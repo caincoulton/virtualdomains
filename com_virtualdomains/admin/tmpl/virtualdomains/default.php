@@ -17,8 +17,6 @@ use Joomla\CMS\Session\Session;
 
 /** @var \Janguo\Component\VirtualDomains\Administrator\View\VirtualDomains\HtmlView $this */
 
-HTMLHelper::_('bootstrap.modal');
-
 /** @var \Joomla\CMS\WebAsset\WebAssetManager $wa */
 $wa = $this->getDocument()->getWebAssetManager();
 $wa->useScript('table.columns')
@@ -47,8 +45,8 @@ $app = Factory::getApplication();
             <div id="j-main-container" class="j-main-container">
 
                 <?php
-				// Search tools bar
-				echo LayoutHelper::render('joomla.searchtools.default', array('view' => $this));
+                    // Search tools bar
+                    echo LayoutHelper::render('joomla.searchtools.default', array('view' => $this));
 				?>
 
                 <?php if (empty($this->items)) : ?> 
@@ -109,7 +107,7 @@ $app = Factory::getApplication();
                         ?>
                             <tr class="row<?php echo $i % 2; ?>" data-draggable-group="1">
                                 <td class="text-center">
-                                    <?php echo HTMLHelper::_('grid.id', $i, $item->id, false, 'cid', 'cb', $item->name); ?>
+                                    <?php echo HTMLHelper::_('grid.id', $i, $item->id, false, 'cid', 'cb', $item->domain); ?>
                                 </td>
 
                                 <td class="text-center d-none d-md-table-cell">
@@ -185,7 +183,6 @@ $app = Factory::getApplication();
                 <input type="hidden" name="boxchecked" value="0">
                 <?php echo HTMLHelper::_('form.token'); ?>
             </div>
-
         </div>
 	</div>
 </form>

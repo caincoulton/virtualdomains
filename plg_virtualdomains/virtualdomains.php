@@ -64,7 +64,7 @@ class PlgSystemVirtualdomains extends CMSPlugin
 	 */
 	public function onAfterInitialise()
 	{
-		if(!Folder::exists(JPATH_ADMINISTRATOR.'/components/com_virtualdomains')) {
+		if(!is_dir(JPATH_ADMINISTRATOR.'/components/com_virtualdomains')) {
 			return false;
 		}
 
@@ -325,7 +325,7 @@ class PlgSystemVirtualdomains extends CMSPlugin
 	private function filterMenus($default, $template, $style)
 	{
 		$menu = new VdMenuFilter();
-		$menu->filterMenues($this->_hostparams, $default);
+		$menu->filterMenus($this->_hostparams, $default);
 	}
 
 	/**
@@ -817,25 +817,34 @@ class PlgSystemVirtualdomains extends CMSPlugin
 	/**
 	 * Change the domains global settings
 	 */
-	private function setConfig() {
-		$config = Factory::getConfig();
-		// options that can be changed
-		$options = array('MetaDesc', 'sitename', 'list_limit', 'mailfrom', 'fromname');
+	private function setConfig(): void
+	{
+		if (!is_object($this->_hostparams)) {
+			return;
+		}
 
-		if ( is_object( $this->_hostparams ) )
-		{
-			// keywords is different fro Joomlas var MetaKeys - set it separately
-			if ( trim( $this->_hostparams->get( 'keywords' ) ) )
-			{
-				$config->set( 'MetaKeys', $this->_hostparams->get( 'keywords' ) );
-			}
+		$config = Factory::getApplication()->getConfig();
 
-			// Now iter over the available options that can be overrided
-			foreach($options as $option) {
-				if ( trim( $this->_hostparams->get( strtolower($option) ) ) )
-				{
-					$config->set( $option, $this->_hostparams->get( strtolower($option) ) );
-				}
+		if (trim((string) $this->_hostparams->get('keywords'))) {
+			$config->set(
+				'MetaKeys',
+				$this->_hostparams->get('keywords')
+			);
+		}
+
+		$options = [
+			'MetaDesc',
+			'sitename',
+			'list_limit',
+			'mailfrom',
+			'fromname',
+		];
+
+		foreach ($options as $option) {
+			$value = trim((string) $this->_hostparams->get(strtolower($option)));
+
+			if ($value !== '') {
+				$config->set($option, $value);
 			}
 		}
 	}

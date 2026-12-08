@@ -16,14 +16,22 @@ defined('_JEXEC') or die;
 */
 
 use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
 
 class plgSystemVirtualdomainsInstallerScript
 {
+	/**
+	 * Automatically enable the plugin after installation
+	 *
+	 * @param string $route
+	 * @param ? $adapter
+	 * @return void
+	 */
 	public function postflight($route, $adapter)
 	{
 		if (stripos($route, 'install') !== false)
 		{			
-			$db = Factory::getDBo();
+			$db = Factory::getContainer()->get(DatabaseInterface::class);
 			$db->setQuery('UPDATE #__extensions set enabled = 1 WHERE `type` = "plugin" AND element = "virtualdomains"');
 			$db->execute();
 		}
