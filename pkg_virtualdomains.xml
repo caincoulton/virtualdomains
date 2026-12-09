@@ -15,7 +15,7 @@
     </description>
     
     <files>
-        <file type="plugin" id="virtualdomains" group="system">plg_virtualdomains.zip</file>
+        <file type="plugin" id="virtualdomains" group="system">plg_system_virtualdomains.zip</file>
         <file type="component" id="com_virtualdomains">com_virtualdomains.zip</file>
         <file type="module" id="mod_vdlanguages" client="site">mod_vdlanguages.zip</file>
     </files>

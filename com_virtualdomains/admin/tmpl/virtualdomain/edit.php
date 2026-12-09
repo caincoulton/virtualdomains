@@ -61,14 +61,6 @@ if (!$edit) {
 			</div>
 			<?php echo HTMLHelper::_('uitab.endTab'); ?>		
 			
-			<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'menufilter', Text::_('Menu_Filter')); ?>
-			<div class="row">
-				<div class="col-lg-9">
-				<?php echo $this->form->renderFieldset('menus'); ?>
-				</div>
-			</div>
-			<?php echo HTMLHelper::_('uitab.endTab'); ?>
-			
 			<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'accesslevels', Text::_('Access_Level_Inheritance')); ?>
 			<div class="row">
 				<div class="col-lg-9">
@@ -103,3 +95,38 @@ if (!$edit) {
 	<input type="hidden" name="view" value="virtualdomain" />
 	<?php echo HTMLHelper::_( 'form.token' ); ?>
 </form>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    const rootField = document.getElementById('jform_vdroot_menuid');
+    const menuField = document.getElementById('jform_menuid');
+
+    async function loadMenuItems() {
+
+        const rootId = rootField.value;
+
+        menuField.innerHTML = '';
+
+        if (!rootId) {
+            return;
+        }
+
+        const response = await fetch(
+            `index.php?option=com_virtualdomains&task=ajax.menuitems&root_id=${rootId}`
+        );
+
+        const items = await response.json();
+
+        for (const item of items) {
+            menuField.appendChild(
+                new Option(item.text, item.value)
+            );
+        }
+    }
+
+    rootField.addEventListener('change', loadMenuItems);
+
+    loadMenuItems();
+});
+</script>

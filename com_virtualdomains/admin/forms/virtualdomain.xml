@@ -30,22 +30,28 @@
 		/>
 
 		<field 
-			id="domain" 
 			name="domain" 
 			type="text" 
 			required="true"
 			validate="host"
-			label="Host_Name" 
-			description="hostname_Desc" 
+			label="HOST_NAME_LABEL" 
+			description="HOST_NAME_DESC" 
 		/>
 
 		<field
-			id="menuid"
+			name="vdroot_menuid"
+			type="vdroot"
+			required="true"
+			label="VDROOT_MENU_ID_LABEL"
+			description="VDROOT_MENU_ID_DESC"
+		/>
+
+		<field
 			name="menuid"
-			type="menuitem"
-			required="false"
-			label="Menuid"
-			description="menuid_Desc"
+			type="vdmenuitem"
+			required="true"
+			label="MENU_ID_LABEL"
+			description="MENU_ID_DESC"
 		/>
 
 		<field
@@ -59,8 +65,8 @@
 		<field
 			name="template_style_id"
 			type="templatestyle"
-			label="Template"
-			description="template_Desc"
+			label="TEMPLATE_LABEL"
+			description="TEMPLATE_DESC"
 			filter="int"
 		>
 			<option value="0">JOPTION_USE_DEFAULT</option>
@@ -80,8 +86,6 @@
 			>
 			<option value="1">JPUBLISHED</option>
 			<option value="0">JUNPUBLISHED</option>
-			<!-- <option value="2">JARCHIVED</option>
-			<option value="-2">JTRASHED</option> -->
 		</field>
 
 	</fieldset>
@@ -186,28 +190,5 @@
 			/>
 		</fields>
 	</fieldset>
-
-
-	<fieldset name="menus">
-		<fields name="params">
-			<field id="menumode" name="menumode" type="list"
-				default="" label="JField_Menumode_Label"
-				description="JField_Menumode_Desc">
-				<option value="">
-					JOption_ItemAll
-				</option>
-				<option value="show">
-					JOption_ItemShow
-				</option>
-				<option value="hide">
-					JOption_ItemHide
-				</option>
-			</field>
-			<field id="menufilter" name="menufilter" type="menuitem"
-				required="false" label="JField_Menuselection" description="JField_Menuselection_Desc"
-				multiple="true" size="15" />
-		</fields>
-	</fieldset>
-
 
 </form>	

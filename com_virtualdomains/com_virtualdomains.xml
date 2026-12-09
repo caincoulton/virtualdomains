@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<extension type="component" version="1.6.0" method="upgrade">
+<extension type="component" version="6.0.0" method="upgrade">
     <name>Virtual Domains</name>
     <creationDate>February 2022</creationDate>
     {CREDITS}
-    <version>4.0.3</version>
+    <version>6.0.0</version>
     <description>Multi Domain Support for Joomla</description>
 
     <namespace path="src/">Janguo\Component\VirtualDomains</namespace>

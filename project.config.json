@@ -17,7 +17,7 @@
         "name": "virtualdomains",
         "type": "plugin",
         "category": "system",
-        "projectPath": "./plg_virtualdomains",
+        "projectPath": "./plg_system_virtualdomains",
         "enabled": true
     }],
 	"emails": [],

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="plugin" method="upgrade" client="site" group="system">
+	<name>System - Virtual Domains</name>
+	<creationDate>December 2026</creationDate>
+	<url>https://github.com/caincoulton/virtualdomains</url>
+    <copyright>Copyright (C) 2008 Open Source Matters. All rights reserved.</copyright>
+    <license>http://www.gnu.org/licenses/gpl-2.0.html GNU/GPL</license>
+    <author>Cain Coulton</author>
+    <authorEmail>cain@coultoncreation.com</authorEmail>
+    <authorUrl>https://github.com/caincoulton/virtualdomains</authorUrl>
+	<version>6.0.0</version>
+	<description>Run separate websites within a single Joomla! instance using Virtual Domains.</description>
+
+    <namespace path="src">Joomla\Plugin\System\VirtualDomains</namespace>
+
+    <files>
+		<folder plugin="virtualdomains">services</folder>
+		<folder>src</folder>
+	</files>
+    
+</extension>
