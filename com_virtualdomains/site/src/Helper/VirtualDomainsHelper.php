@@ -30,10 +30,10 @@ abstract class VirtualDomainsHelper
         $db = Factory::getDbo();
         $query = $db->getQuery(true);
         $query->select('`domain`')
-            ->from('#__virtualdomain AS vd')
+            ->from('#__virtualdomains AS vd')
             ->join('INNER', '#__menu AS m ON m.id = vd.menuid')
             ->where('`menutype` = \'' . $item->menutype . '\'')
-            ->where('vd.published > 0');
+            ->where('vd.state > 0');
 
         // echo str_replace('#_', 'j25', $query->__toString());
         

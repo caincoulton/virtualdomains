@@ -14,7 +14,7 @@ class DomainService
 
         $query = $db->getQuery(true)
             ->select('*')
-            ->from($db->quoteName('#__virtualdomain'))
+            ->from($db->quoteName('#__virtualdomains'))
             ->where(
                 $db->quoteName('domain')
                 . ' = '

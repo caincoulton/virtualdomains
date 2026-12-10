@@ -13,7 +13,6 @@ use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Layout\LayoutHelper;
 use Joomla\CMS\Router\Route;
-use Joomla\CMS\Session\Session;
 
 /** @var \Janguo\Component\VirtualDomains\Administrator\View\VirtualDomains\HtmlView $this */
 
@@ -26,12 +25,6 @@ $user      = $this->getCurrentUser();
 $userId    = $user->id;
 $listOrder = $this->escape($this->state->get('list.ordering'));
 $listDirn  = $this->escape($this->state->get('list.direction'));
-$saveOrder	= $listOrder == 'a.ordering';
-
-if ($saveOrder && !empty($this->items)) {
-	$saveOrderingUrl = 'index.php?option=com_virtualdomains&task=virtualdomains.saveOrderAjax&tmpl=component&' . Session::getFormToken() . '=1';
-	HTMLHelper::_('draggablelist.draggable');
-}
 
 $app = Factory::getApplication();
 
@@ -66,9 +59,6 @@ $app = Factory::getApplication();
                                 <td class="w-1 text-center">
                                     <?php echo HTMLHelper::_('grid.checkall'); ?>
                                 </td>
-                                <th scope="col" class="w-1 text-center d-none d-md-table-cell">
-                                    <?php echo HTMLHelper::_('searchtools.sort', '', 'a.ordering', $listDirn, $listOrder, null, 'asc', 'JGRID_HEADING_ORDERING', 'icon-sort'); ?>
-                                </th>
                                 <th scope="col" class="w-1 text-center">
                                     <?php echo Text::_('JSTATUS'); ?>
                                 </th>
@@ -76,13 +66,10 @@ $app = Factory::getApplication();
                                     <?php echo HTMLHelper::_('searchtools.sort', 'COM_VIRTUALDOMAINS_DOMAIN', 'a.domain', $listDirn, $listOrder ); ?>
                                 </th>
                                 <th scope="col">
-                                    <?php echo HTMLHelper::_('searchtools.sort', 'TEMPLATE', 'a.template', $listDirn, $listOrder ); ?>
+                                    <?php echo HTMLHelper::_('searchtools.sort', 'TEMPLATE_LABEL', 'a.template', $listDirn, $listOrder ); ?>
                                 </th>
                                 <th scope="col">
                                     <?php echo Text::_('HOST_CHECK');?>
-                                </th>
-                                <th scope="col" class="w-1 text-center">
-                                    <?php echo Text::_('DEFAULT_DOMAIN'); ?>
                                 </th>
                                 <th scope="col" class="text-center">
                                     <?php echo Text::_('View');?>
@@ -92,9 +79,7 @@ $app = Factory::getApplication();
                                 </th>
                             </tr>         				
                         </thead>
-                        <tbody <?php if ($saveOrder) :
-                            ?> class="js-draggable" data-url="<?php echo $saveOrderingUrl; ?>" data-direction="<?php echo strtolower($listDirn); ?>" data-nested="true"<?php
-                               endif; ?>>
+                        <tbody>
                         <?php
 
                             foreach ($this->items as $i => $item) :
@@ -105,32 +90,13 @@ $app = Factory::getApplication();
 
                                 $preViewModalHandlerLink= "https://". $this->escape( $item->domain );
                         ?>
-                            <tr class="row<?php echo $i % 2; ?>" data-draggable-group="1">
+                            <tr class="row<?php echo $i % 2; ?>">
                                 <td class="text-center">
                                     <?php echo HTMLHelper::_('grid.id', $i, $item->id, false, 'cid', 'cb', $item->domain); ?>
                                 </td>
 
-                                <td class="text-center d-none d-md-table-cell">
-                                <?php
-                                    $iconClass = '';
-
-                                    if (!$canChange) {
-                                        $iconClass = ' inactive';
-                                    } elseif (!$saveOrder) {
-                                        $iconClass = ' inactive" title="' . Text::_('JORDERINGDISABLED');
-                                    }
-                                    ?>
-                                    <span class="sortable-handler <?php echo $iconClass ?>">
-                                        <span class="icon-ellipsis-v" aria-hidden="true"></span>
-                                    </span>
-                                    <?php if ($canChange && $saveOrder) : ?>
-                                        <input type="text" name="order[]" size="5"
-                                            value="<?php echo $item->ordering; ?>" class="width-20 text-area-order hidden">
-                                    <?php endif; ?>
-                                </td>
-
                                 <td class="text-center">
-                                    <?php echo HTMLHelper::_('jgrid.published', $item->published, $i, 'virtualdomains.', $canChange, 'cb'); ?>
+                                    <?php echo HTMLHelper::_('jgrid.published', $item->state, $i, 'virtualdomains.', $canChange, 'cb'); ?>
                                 </td>
 
                                 <th scope="row">
@@ -149,11 +115,8 @@ $app = Factory::getApplication();
                                     <?php echo $item->template; ?>
                                 </td>
                                 <td class="small d-none d-md-table-cell">
-                                    <span data-host="<?php echo $item->domain; ?>" class="hostcheck" data-published="<?php echo $item->published; ?>"></span>
+                                    <span data-host="<?php echo $item->domain; ?>" class="hostcheck" data-state="<?php echo $item->state; ?>"></span>
                                 </td>														
-                                <td class="text-center d-none d-md-table-cell">
-                                    <?php echo HTMLHelper::_('jgrid.isdefault', $item->home != '0' , $i, 'virtualdomains.', $item->home!='1');?>
-                                </td>
                                 <td class="text-center d-none d-md-table-cell">
                                     <a
                                         href="<?php echo $preViewModalHandlerLink; ?>"

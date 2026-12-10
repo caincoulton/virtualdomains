@@ -38,7 +38,6 @@
         <menu view="virtualdomains">Virtual Domains</menu>
         <submenu>
             <menu view="virtualdomains">Domains</menu>
-            <menu view="params">Params</menu>
         </submenu>
 
         <files folder="admin">

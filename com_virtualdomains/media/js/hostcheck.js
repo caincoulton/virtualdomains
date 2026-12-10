@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.hostcheck').forEach(async (element) => {
-        const published = element.dataset.published;
+        const published = element.dataset.state;
 
         if (published !== '1') {
             element.textContent = 'Unpublished';
@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const host = element.dataset.host;
-        const url = `https://${host}/index.php?option=com_virtualdomains`;
+        const url = `https://${host}/_vd/hostcheck`;
 
         try {
             const response = await fetch(url);

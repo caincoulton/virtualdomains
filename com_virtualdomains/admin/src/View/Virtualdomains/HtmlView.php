@@ -136,17 +136,19 @@ class HtmlView extends BaseHtmlView
 
                 $childBar->unpublish('virtualdomains.unpublish')->listCheck(true);
 
-                if ($this->state->get('filter.published') != -2) {
+                if ($this->state->get('filter.state') != -2) {
                     $childBar->trash('virtualdomains.trash')->listCheck(true);
                 }
             }
         }
 
-        if ($this->state->get('filter.published') == -2 && $canDo->get('core.delete')) {
+        if ($this->state->get('filter.state') == -2 && $canDo->get('core.delete')) {
             $toolbar->delete('virtualdomains.delete', 'JTOOLBAR_DELETE_FROM_TRASH')
                 ->message('JGLOBAL_CONFIRM_DELETE')
                 ->listCheck(true);
         }
+
+		ToolbarHelper::help('index', true);
+		ToolBarHelper::preferences('com_virtualdomains', '550');  	
 	}
 }
-

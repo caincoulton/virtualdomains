@@ -78,12 +78,12 @@ class VdAccessLevelField extends ListField
 		$db = $this->getDatabase();
 		$query = $db->getQuery(true);
 		$query->select('GROUP_CONCAT(DISTINCT `viewlevel` SEPARATOR ", ")')
-			->from('#__virtualdomain')
+			->from('#__virtualdomains')
 			->where([
-				'published = 1',
+				'state = 1',
 				'id != ' . (int) $this->_exclude 
 			])
-			->group('published');
+			->group('state');
 
 		$db->setQuery($query);
 

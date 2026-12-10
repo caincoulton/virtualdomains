@@ -44,7 +44,7 @@ class VirtualDomainTable extends Table
 	{
 		$this->typeAlias = 'com_virtualdomains.virtualdomain';
 
-		parent::__construct('#__virtualdomain', 'id', $db);
+		parent::__construct('#__virtualdomains', 'id', $db);
 
 		$this->setColumnAlias('published', 'state');
 	}

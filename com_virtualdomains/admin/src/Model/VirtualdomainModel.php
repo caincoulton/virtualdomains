@@ -183,7 +183,7 @@ class VirtualDomainModel extends AdminModel {
 
 		// Reset the home fields for the client_id.
 		$db->setQuery(
-				'UPDATE #__virtualdomain' .
+				'UPDATE #__virtualdomains' .
 				' SET home= ' .$db->Quote('0').
 				' WHERE home = '.$db->Quote('1')
 		);
@@ -194,7 +194,7 @@ class VirtualDomainModel extends AdminModel {
 	
 		// Set the new home style.
 		$db->setQuery(
-				'UPDATE  #__virtualdomain' .
+				'UPDATE  #__virtualdomains' .
 				' SET home ='. (int) $value.
 				' WHERE id = '.(int) $id
 		);
@@ -204,39 +204,5 @@ class VirtualDomainModel extends AdminModel {
 		}
 	
 		return true;
-	}
-	
-
-	/**
-	 * @notice Zurück zu Revision 11
-	 *
-	 * VirtualdomainsModelVirtualdomain::getParamFields()
-	 *
-	 * @return
-	 */
-	public function getParamFields()
-	{
-		$item = $this->getItem();
-
-		$db = $this->getDatabase();
-		$query = $db->getQuery(true);
-		$query->select('name, "" AS value')
-			->from('#__virtualdomain_params');
-
-		$db->setQuery($query);
-		$result = $db->loadObjectList();
-		$params = (array)  $item->params;
-
-		if (count($params )) {
-			for ($i = 0; $i < count($result); $i++) {
-				foreach ($params as $key=>$value) {
-					if ($result[$i]->name == $key) {
-						$result[$i]->value = $value;
-					}
-				}
-			}
-		}
-		
-		return $result;
 	}
 }

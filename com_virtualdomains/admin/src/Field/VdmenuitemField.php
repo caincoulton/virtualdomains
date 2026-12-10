@@ -55,7 +55,7 @@ class VdmenuitemField extends ListField
             ->from($db->quoteName('#__menu', 'm'))
             ->where('m.lft > ' . (int) $root->lft)
             ->where('m.rgt < ' . (int) $root->rgt)
-            ->where('m.published >= 0')
+            ->where('m.state >= 0')
             ->order('m.lft');
 
         $db->setQuery($query);

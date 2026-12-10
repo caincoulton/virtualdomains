@@ -11,29 +11,28 @@
 		/>
 
 		<field
-			name="published"
-			type="status"
+			name="state"
+			type="list"
 			label="JOPTION_SELECT_PUBLISHED"
 			class="js-select-submit-on-change"
-			extension="com_virtualdomains"
-			>
+		>
 			<option value="">JOPTION_SELECT_PUBLISHED</option>
+			<option value="1">JPUBLISHED</option>
+			<option value="0">JUNPUBLISHED</option>
+			<option value="-2">JTRASHED</option>
 		</field>
 	</fields>
 
 	<fields name="list">
-
 		<field
 			name="fullordering"
 			type="list"
 			label="JGLOBAL_SORT_BY"
 			class="js-select-submit-on-change"
-			default="a.id DESC"
+			default="a.domain ASC"
 			validate="options"
-			>
+		>
 			<option value="">JGLOBAL_SORT_BY</option>
-			<option value="a.ordering ASC">JGRID_HEADING_ORDERING_ASC</option>
-			<option value="a.ordering DESC">JGRID_HEADING_ORDERING_DESC</option>
 			<option value="a.domain ASC">COM_VIRTUALDOMAINS_DOMAIN_ASC</option>
 			<option value="a.domain DESC">COM_VIRTUALDOMAINS_DOMAIN_DESC</option>
 			<option value="a.template ASC">COM_VIRTUALDOMAINS_TEMPLATE_ASC</option>

@@ -93,18 +93,18 @@ class VirtualDomainsModel extends ListModel
 		$query	= $db->getQuery(true);
 		
 		$query->select('a.*')
-			->from($db->quoteName('#__virtualdomain', 'a'));
+			->from($db->quoteName('#__virtualdomains', 'a'));
 
 		
 		// Filter by published state
-        $published = (string) $this->getState('filter.published');
+        $published = (string) $this->getState('filter.state');
 
         if (is_numeric($published)) {
             $published = (int) $published;
-            $query->where($db->quoteName('a.published') . ' = :published')
+            $query->where($db->quoteName('a.state') . ' = :published')
                 ->bind(':published', $published, ParameterType::INTEGER);
         } elseif ($published === '') {
-            $query->where($db->quoteName('a.published') . ' IN (0, 1)');
+            $query->where($db->quoteName('a.state') . ' IN (0, 1)');
         }
 
 		// Filter by search in title
@@ -123,7 +123,7 @@ class VirtualDomainsModel extends ListModel
 		}
 		
 		// Add the list ordering clause.
-        $orderCol  = $this->state->get('list.ordering', 'a.name');
+        $orderCol  = $this->state->get('list.ordering', 'a.domain');
         $orderDirn = $this->state->get('list.direction', 'ASC');
 		$ordering = $db->escape($orderCol) . ' ' . $db->escape($orderDirn);
 		$query->order($ordering);;
