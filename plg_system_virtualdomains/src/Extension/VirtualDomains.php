@@ -85,6 +85,9 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
         // Store runtime data
         Runtime::setDomain($domain);
 
+        // Apply template override
+        $this->applyTemplate($domain);
+
         // Replace default menu item with domain home page
         $menu = $app->getMenu();
 
@@ -133,9 +136,6 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
         if (empty($domain->vdroot_menuid) || empty($domain->menuid)) {
             throw new \RuntimeException('Virtual Domain configuration is incomplete', 500);
         }
-
-        // Apply template override
-        $this->applyTemplate($domain);
 
         // Enforce site boundaries
         $active = $app->getMenu()->getActive();
@@ -213,6 +213,5 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
 /*
 TODO: 
     * Language switching
-    * Custom error pages
     * Tests
 */
