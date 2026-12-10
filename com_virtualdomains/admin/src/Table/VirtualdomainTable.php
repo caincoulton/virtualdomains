@@ -12,17 +12,11 @@ namespace Janguo\Component\VirtualDomains\Administrator\Table;
 
 defined('_JEXEC') or die;
 
-use Joomla\CMS\Application\ApplicationHelper;
-use Joomla\CMS\Component\ComponentHelper;
-use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Table\Table;
-use Joomla\CMS\Versioning\VersionableTableInterface;
 use Joomla\Database\DatabaseInterface;
-use Joomla\Database\ParameterType;
 use Joomla\Event\DispatcherInterface;
 use Joomla\Registry\Registry;
-use Joomla\Utilities\ArrayHelper;
 
 /**
 * Jimtawl TableVirtualdomain class
@@ -45,7 +39,7 @@ class VirtualDomainTable extends Table
 		$this->typeAlias = 'com_virtualdomains.virtualdomain';
 
 		parent::__construct('#__virtualdomains', 'id', $db);
-
+		
 		$this->setColumnAlias('published', 'state');
 	}
 

@@ -117,6 +117,8 @@ class VirtualDomainModel extends AdminModel {
 			$data['viewlevel'] = $db->insertid();
 		}
 
+
+
 		return $data;
 	}
 	
@@ -204,5 +206,34 @@ class VirtualDomainModel extends AdminModel {
 		}
 	
 		return true;
+	}
+
+	/**
+	 * Prepare and sanitise the table data prior to saving.
+	 *
+	 * @param   Table  $table  A reference to a Table object.
+	 *
+	 * @return  void
+	 *
+	 * @since   1.6
+	 */
+	protected function prepareTable($table)
+	{
+		/* define which columns can have NULL values */
+		// $defnull = array();
+		// foreach ($defnull as $val){
+		// 	/* define the rules when the value is set NULL */
+		// 	if (!strlen($table->$val)){
+		// 		$table->$val = NULL;
+		// 	}
+		// }
+
+        // Process data
+		$input = Factory::getApplication()->input;
+		$customConfig = $input->post->get('jform', array(), 'ARRAY')['custom_config'];
+
+		if(is_array($customConfig)){
+			$table->custom_config = json_encode($customConfig);
+		}
 	}
 }

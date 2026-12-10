@@ -35,7 +35,7 @@ abstract class VirtualDomainsHTMLHelper {
         
         $query = "SELECT domain as value, domain as text
                                         FROM #__virtualdomains
-                                        WHERE published =1";
+                                        WHERE state = 1";
         $db->setQuery($query );
         
         $options = $db->loadObjectList();

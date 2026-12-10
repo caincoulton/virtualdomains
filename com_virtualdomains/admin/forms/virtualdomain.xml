@@ -21,20 +21,13 @@
 			readonly="true"
 		/>
 
-		<field
-			name="home"
-			type="hidden"
-			default="0"
-			required="true"
-			readonly="true"
-		/>
-
 		<field 
 			name="domain" 
 			type="text" 
 			required="true"
 			validate="host"
-			label="HOST_NAME_LABEL" 
+			label="HOST_NAME_LABEL"
+			hint="subdomain.mydomain.com"
 			description="HOST_NAME_DESC" 
 		/>
 
@@ -74,10 +67,10 @@
 
 	</fieldset>
 
-	<fieldset name="publish">
+	<fieldset name="details_sidebar">
 
 		<field
-			name="published"
+			name="state"
 			type="list"
 			label="JSTATUS"
 			class="form-select-color-state"
@@ -88,107 +81,110 @@
 			<option value="0">JUNPUBLISHED</option>
 		</field>
 
+		<fields name="params">
+			<field 
+				name="language"
+				type="language"
+				default=""
+				client="Site"
+				label="Language"
+				description="Language_Desc"
+			>
+				<option value="">
+					All
+				</option>
+			</field>
+		</fields>
+
 	</fieldset>
 
 
 	<fieldset name="siteconfig" group="params">
 		<fields name="params">
-			<field name="language" type="language"
-				size="1" default="" client="Site" label="Language"
-				description="Language_Desc">
-				<option value="">
-					Select Language
-				</option>
-			</field>
-
-			<field id="override" name="override" type="list"
-				default="" size="1"
-				label="JFIELD_VDOVERRIDE_TEMPLATESTYLES_LABEL" description="JFIELD_VDOVERRIDE_TEMPLATESTYLES_Desc">
-				<option value="">
-					JGLOBAL_USE_GLOBAL
-				</option>
-				<option value="2">
-					JFIELD_OVERRIDE_YES
-				</option>
-				<option value="1">
-					JFIELD_OVERRIDE_HOME
-				</option>
-				<option value="0">
-					JFIELD_OVERRIDE_NO
-				</option>
-			</field>
-
-			<field name="sitename" type="text"
-				default="" label="CONFIG_SITENAME" description="CONFIG_SITENAME_DESC">
-			</field>
-
-			<field name="list_limit" type="text"
-				default="" label="CONFIG_LIST_LIMIT"
-				description="CONFIG_LIST_LIMIT_DESC">
-			</field>
-			
-			<field name="mailfrom" type="text"
-				default="" label="CONFIG_MAILFROM" description="CONFIG_MAILFROM_DESC">
-			</field>
-
-			<field name="fromname" type="text"
-				default="" label="CONFIG_FROMNAME" description="CONFIG_FROMNAME_DESC">
-			</field>
-
-			<field name="metadesc" type="textarea"
-				rows="5" cols="30" default=""
-				label="Meta Description" description="Params_Metadesc_Desc">
-			</field>
-
-			<field name="keywords" type="textarea"
-				rows="5" cols="30" default="" label="Keywords"
-				description="Params_Keywords_Desc">
+			<field 
+				name="sitename" 
+				type="text"
+				default="" 
+				label="CONFIG_SITENAME" 
+				description="CONFIG_SITENAME_DESC">
 			</field>
 		</fields>
 	</fieldset>
 
-
-	<fieldset name="translation">
+	<fieldset name="mail" group="params">
 		<fields name="params">
 			<field 
-				name="translatemenu" 
-				type="vdtranslatemenu" 
-				label="Translate Home Item"
-				description="Translate_Home_Item_DESC"
-			/>
-		</fields>
-	</fieldset>
+				name="fromname" 
+				type="text"
+				default="" 
+				label="CONFIG_FROMNAME" 
+				description="CONFIG_FROMNAME_DESC">
+			</field>
 
-
-	<fieldset name="accesslevels">
-		<fields name="params">
 			<field 
-				name="access"
-				type="vdaccesslevel"
-				label="JFIELD_VDACCESS_LABEL"
-				description="JFIELD_VDACCESS_DESC"
-				default="1"
-				selfexclude="true"
-				multiple="true"
-			/>
+				name="mailfrom" 
+				type="text"
+				default="" 
+				label="CONFIG_MAILFROM" 
+				description="CONFIG_MAILFROM_DESC">
+			</field>
 		</fields>
 	</fieldset>
 
-
-	<fieldset name="components">
+	<fieldset
+		name="metadata"
+		label="COM_CONFIG_METADATA_SETTINGS">
 		<fields name="params">
 			<field
-				name="components"
-				type="vdcomponents"
-				id="components"
-				label="JFIELD_COMPONENT_LABEL"
-				description="JFIELD_COMPONENT_DESC"
-				default=""
-				size="15"
-				selfexclude="true"
-				multiple="true"
+				name="metadesc"
+				type="textarea"
+				label="COM_CONFIG_FIELD_METADESC_LABEL"
+				filter="string"
+				rows="3"
+				cols="30"
+				maxlength="300"
+				charcounter="true"
 			/>
+
+			<field
+				name="robots"
+				type="list"
+				label="JFIELD_METADATA_ROBOTS_LABEL"
+				default=""
+				validate="options"
+				>
+				<option value="">index, follow</option>
+				<option value="noindex, follow"></option>
+				<option value="index, nofollow"></option>
+				<option value="noindex, nofollow"></option>
+			</field>
 		</fields>
 	</fieldset>
 
+	<fieldset name="customconfig" group="params">
+		<field
+            name="custom_config"
+            type="subform"
+            label="CUSTOM_CONFIG_LABEL"
+            description="CUSTOM_CONFIG_DESC"
+            multiple="true"
+			buttons="add,remove"
+        >
+            <form>
+				<field
+					name="key"
+					type="text"
+					label="Key"
+					filter="string"
+				/>
+
+				<field
+					name="value"
+					type="text"
+					label="Value"
+					filter="string"
+				/>
+            </form>
+        </field>
+	</fieldset>
 </form>	

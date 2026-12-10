@@ -42,57 +42,62 @@ if (!$edit) {
 	<div class="main-card">
 		<?php echo HTMLHelper::_('uitab.startTabSet', 'myTab', ['active' => 'details', 'recall' => true, 'breakpoint' => 768]); ?>
 
-			<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'details', Text::_('Details')); ?>
-			<div class="row">
-				<div class="col-lg-9 pe-lg-5">
-					<?php echo $this->form->renderFieldset('details'); ?>
-				</div>
-				<div class="col-lg-3">
-					<?php echo LayoutHelper::render('joomla.edit.global', $this); ?>
-				</div>
+		<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'details', Text::_('Details')); ?>
+		<div class="row">
+			<div class="col-lg-9">
+				<fieldset id="fieldset-associations" class="options-form">
+					<legend><?php echo Text::_('Domain Config'); ?></legend>
+					<div>
+						<?php echo $this->form->renderFieldset('details'); ?>
+					</div>
+				</fieldset>
 			</div>
-			<?php echo HTMLHelper::_('uitab.endTab'); ?>
+			<div class="col-lg-3">
+				<?php echo $this->form->renderFieldset('details_sidebar'); ?>
+			</div>
+		</div>
+		<?php echo HTMLHelper::_('uitab.endTab'); ?>
 
-			<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'siteconfig', Text::_( 'Site_Config' )); ?>
-			<div class="row">
-				<div class="col-lg-9">
+		<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'siteconfig', Text::_( 'Site_Config' )); ?>
+
+		<fieldset id="fieldset-associations" class="options-form">
+			<legend><?php echo Text::_('LABEL_SITE_CONFIG'); ?></legend>
+			<div>
 				<?php echo $this->form->renderFieldset('siteconfig'); ?>
-				</div>
 			</div>
-			<?php echo HTMLHelper::_('uitab.endTab'); ?>		
-			
-			<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'accesslevels', Text::_('Access_Level_Inheritance')); ?>
-			<div class="row">
-				<div class="col-lg-9">
-				<?php echo $this->form->renderFieldset('accesslevels'); ?>
-				</div>
-			</div>
-			<?php echo HTMLHelper::_('uitab.endTab'); ?>
-			
-			<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'components', Text::_('COMPONENTS_FILTER')); ?>
-			<div class="row">
-				<div class="col-lg-9">
-				<?php echo $this->form->renderFieldset('components'); ?>
-				</div>
-			</div>
-			<?php echo HTMLHelper::_('uitab.endTab'); ?>
-			
-			<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'translation', Text::_('Translation')); ?>
-			<div class="row">
-				<div class="col-lg-9">
-				<?php echo $this->form->renderFieldset('translation'); ?>
-				</div>
-			</div>
-			<?php echo HTMLHelper::_('uitab.endTab'); ?>
-		
-		<?php echo HTMLHelper::_('uitab.endTabSet'); ?>
+		</fieldset>
 
-	</div>	 	              
-	<input type="hidden" name="option" value="com_virtualdomains" />
-	<input type="hidden" name="cid[]" value="<?php echo $this->item->id ?>" />
+		<fieldset id="fieldset-associations" class="options-form">
+			<legend><?php echo Text::_('LABEL_MAIL'); ?></legend>
+			<div>
+				<?php echo $this->form->renderFieldset('mail'); ?>
+			</div>
+		</fieldset>
+
+		<?php echo HTMLHelper::_('uitab.endTab'); ?>
+
+		<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'metadata', Text::_( 'LABEL_META_DATA' )); ?>
+		<fieldset id="fieldset-associations" class="options-form">
+            <legend><?php echo Text::_('LABEL_META_DATA'); ?></legend>
+            <div>
+            	<?php echo $this->form->renderFieldset('metadata'); ?>
+            </div>
+        </fieldset>
+		<?php echo HTMLHelper::_('uitab.endTab'); ?>
+
+		<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'customconfig', Text::_( 'CUSTOM_CONFIG_TAB_LABEL' )); ?>
+		<fieldset id="fieldset-associations" class="options-form">
+            <legend><?php echo Text::_('CUSTOM_CONFIG_TAB_LABEL'); ?></legend>
+            <div>
+            	<?php echo $this->form->renderFieldset('customconfig'); ?>
+            </div>
+        </fieldset>
+		<?php echo HTMLHelper::_('uitab.endTab'); ?>
+
+		<?php echo HTMLHelper::_('uitab.endTabSet'); ?>
+	</div>
+
 	<input type="hidden" name="task" value="" />
-	<?php echo $this->form->getInput( 'viewlevel' ); ?>
-	<input type="hidden" name="view" value="virtualdomain" />
 	<?php echo HTMLHelper::_( 'form.token' ); ?>
 </form>
 

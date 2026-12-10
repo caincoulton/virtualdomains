@@ -27,9 +27,7 @@ class VirtualDomainsModel extends ListModel
                 'id', 'a.id',
                 'domain', 'a.domain',
                 'template', 'a.template',
-                'state', 'a.state',
-                'ordering', 'a.ordering',
-                'published'
+                'state', 'a.state'
             ];
         }
 
