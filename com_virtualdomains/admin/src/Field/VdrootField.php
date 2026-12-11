@@ -25,7 +25,8 @@ class VdrootField extends ListField
             ->from($db->quoteName('#__menu', 'm'))
             ->where('m.published >= 0')
             ->where('m.type = ' . $db->quote('component'))
-            ->where('m.link LIKE ' . $db->quote('%view=vdroot%'));
+            ->where('m.link LIKE ' . $db->quote('%view=vdroot%'))
+            ->order('m.menutype ASC');
 
         $db->setQuery($query);
 
