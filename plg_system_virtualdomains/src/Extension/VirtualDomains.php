@@ -144,7 +144,8 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
             return;
         }
 
-        if(!VirtualDomainsHelper::belongsToVirtualDomainRoot($active->id, $domain->vdroot_menuid)) {
+        if(!VirtualDomainsHelper::belongsToVirtualDomainRoot($active->id, $domain->vdroot_menuid)
+                && !VirtualDomainsHelper::belongsToVirtualGlobal($active->id)) {
             throw new \RuntimeException('Page not found', 404);
         }
     }

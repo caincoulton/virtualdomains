@@ -3,6 +3,8 @@
 namespace Joomla\Plugin\System\VirtualDomains\Routing;
 
 use Janguo\Component\VirtualDomains\Administrator\Helper\VirtualDomainsHelper;
+use Joomla\CMS\Application\SiteApplication;
+use Joomla\CMS\Factory;
 use Joomla\CMS\Router\SiteRouter;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Plugin\System\VirtualDomains\Service\Runtime;
@@ -34,18 +36,41 @@ class VirtualDomainRule
 
         $segments = explode('/', $path);
 
-        $item = VirtualDomainsHelper::getMenuItemByVisibleSegments(
+        $result = VirtualDomainsHelper::getMenuItemByVisibleSegmentsPrefix(
             (int) $domain->vdroot_menuid,
             $segments
         );
 
-        if (!$item) {
+        // If item isn't found in VD Root tree, search in VD Global descendants
+        if (!$result) {
+
+            foreach (
+                VirtualDomainsHelper::getVirtualGlobalRoots()
+                as $globalRoot
+            ) {
+                $result = VirtualDomainsHelper::getMenuItemByVisibleSegmentsPrefix(
+                    (int) $globalRoot->id,
+                    $segments
+                );
+
+                if ($result) {
+                    break;
+                }
+            }
+        }
+
+        if (!$result) {
             return;
         }
+
+        $item = $result['item'];
+        $remaining = $result['remaining'];
 
         $uri->setPath('');
 
         $uri->setVar('Itemid', (int) $item->id);
+        /** @var SiteApplication */
+        $app = Factory::getApplication();
 
         if (!empty($item->link))
         {
@@ -86,17 +111,49 @@ class VirtualDomainRule
 
         $path = trim($uri->getPath(), '/');
 
-        $prefix = 'index.php/' . $root->alias . '/';
+        $segments = explode('/', $path);
 
-        if (str_starts_with($path, $prefix)) {
-            $path = substr(
-                $path,
-                strlen($prefix)
-            );
+        if (
+            count($segments) >= 3
+            && $segments[0] === 'index.php'
+        ) {
+            $infrastructureAliases = [];
 
-            $uri->setPath(
-                'index.php/' . $path
-            );
+            $domain = Runtime::getDomain();
+
+            if ($domain) {
+                $root = VirtualDomainsHelper::getMenuItem(
+                    (int) $domain->vdroot_menuid
+                );
+
+                if ($root) {
+                    $infrastructureAliases[] = $root->alias;
+                }
+            }
+
+            foreach (
+                VirtualDomainsHelper::getVirtualGlobalRoots()
+                as $globalRoot
+            ) {
+                $infrastructureAliases[] = $globalRoot->alias;
+            }
+
+            if (
+                in_array(
+                    $segments[1],
+                    $infrastructureAliases,
+                    true
+                )
+            ) {
+                unset($segments[1]);
+
+                $uri->setPath(
+                    implode(
+                        '/',
+                        array_values($segments)
+                    )
+                );
+            }
         }
     }
 }

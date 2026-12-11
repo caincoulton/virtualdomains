@@ -112,6 +112,17 @@ abstract class VirtualDomainsHelper
         );
     }
 
+	/**
+	 * 
+	 */
+	public static function isVirtualGlobal(object $item): bool
+	{
+		return (
+			$item->type === 'component'
+			&& str_contains((string) $item->link, 'view=vdglobal')
+		);
+	}
+
     /**
      * Find the VD root for a menu item.
      */
@@ -234,6 +245,10 @@ abstract class VirtualDomainsHelper
 						return false;
 					}
 
+					if (self::isVirtualGlobal($item)) {
+						return false;
+					}
+
 					return true;
 				}
 			)
@@ -293,6 +308,9 @@ abstract class VirtualDomainsHelper
 			?? null;
 	}
 
+	/**
+	 * 
+	 */
 	public static function getRouteIndex(
 		int $rootId
 	): array
@@ -318,5 +336,99 @@ abstract class VirtualDomainsHelper
 		}
 
 		return self::$routeIndex[$rootId] = $index;
+	}
+
+	/**
+	 * 
+	 */
+	public static function findVirtualGlobalRoot(
+		int $menuId
+	): ?object
+	{
+		$item = self::getMenuItem($menuId);
+
+		while ($item) {
+
+			if (self::isVirtualGlobal($item)) {
+				return $item;
+			}
+
+			if (!$item->parent_id) {
+				break;
+			}
+
+			$item = self::getMenuItem(
+				(int) $item->parent_id
+			);
+		}
+
+		return null;
+	}
+
+	/**
+	 * 
+	 */
+	public static function belongsToVirtualGlobal(
+		int $menuId
+	): bool
+	{
+		return (bool) self::findVirtualGlobalRoot(
+			$menuId
+		);
+	}
+
+	/**
+	 * 
+	 */
+	public static function getVirtualGlobalRoots(): array
+	{
+		$db = Factory::getDbo();
+
+		$query = $db->getQuery(true)
+			->select('*')
+			->from('#__menu')
+			->where("link LIKE '%view=vdglobal%'");
+
+		$db->setQuery($query);
+
+		return (array) $db->loadObjectList();
+	}
+
+	/**
+	 * 
+	 */
+	public static function getMenuItemByVisibleSegmentsPrefix(
+		int $rootId,
+		array $segments
+	): array|null
+	{
+		for (
+			$length = count($segments);
+			$length > 0;
+			$length--
+		) {
+			$candidate = array_slice(
+				$segments,
+				0,
+				$length
+			);
+
+			$item = self::getMenuItemByVisibleSegments(
+				$rootId,
+				$candidate
+			);
+
+			if ($item) {
+				return [
+					'item' => $item,
+					'remaining' => array_slice(
+						$segments,
+						$length
+					)
+				];
+			}
+		}
+
+		return null;
 	}
 }

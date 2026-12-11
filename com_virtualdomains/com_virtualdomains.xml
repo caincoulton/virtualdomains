@@ -36,9 +36,6 @@
 
     <administration>
         <menu view="virtualdomains">Virtual Domains</menu>
-        <submenu>
-            <menu view="virtualdomains">Domains</menu>
-        </submenu>
 
         <files folder="admin">
             <folder>forms</folder>

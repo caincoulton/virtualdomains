@@ -46,7 +46,7 @@ class VirtualDomainsModel extends ListModel
      *
      * @since   1.6
      */
-    protected function populateState($ordering = 'a.ordering', $direction = 'asc')
+    protected function populateState($ordering = 'a.domain', $direction = 'asc')
     {
         // Load the parameters.
         $this->setState('params', ComponentHelper::getParams('com_virtualdomains'));
