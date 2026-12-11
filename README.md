@@ -1,53 +1,530 @@
-# Virtual Domains
+# Virtual Domains 2.x
 
-Multi Domain Support for Joomla.
+## Overview
 
-A fork that supports PHP8.
+Virtual Domains allows multiple independent websites to be hosted within a single Joomla installation while maintaining clear separation between sites, templates, navigation structures, languages, and shared resources.
 
-Supports Joomla 5.
+Virtual Domains 2.x is a complete architectural overhaul of the original Virtual Domains system.
 
-## Installation
+While existing installations can technically be upgraded, most sites will require menu restructuring to take full advantage of the new architecture. The upgrade process should be viewed as a migration rather than a simple version update.
 
-Download the [latest release](https://github.com/caincoulton/virtualdomains/releases/latest) and install the package in Joomla.
-*Future updates should be available via the Joomla Extension update mechanism. TODO*
+The primary goal of the redesign is:
 
+> Define site boundaries and allow Joomla to handle everything else.
 
-## Features & Options
+Where possible, Virtual Domains now relies on Joomla's native routing, language handling, ACL, templates, menu management, and associations rather than duplicating or overriding them.
 
-### Remove menu root
+---
 
-Removes the root menu item from the SEF URL (Experimental)
+# Why Virtual Domains Exists
 
-#### Why is this needed?
+Joomla is capable of serving multiple domains from a single installation, but it has no native concept of:
 
-When using multiple domains on a single Joomla installation, it makes logical sense to structure each sub-site around it's own menu.  The catch with this, is that having multiple root menu items with the same alias is not allowed.  
+- Site boundaries
+- Domain-specific templates
+- Domain-specific configuration
+- Shared resources across multiple sites
+- Independent navigation trees within a shared Joomla instance
 
-```
-e.g domain1.com/about.html and domain2.com/about.html will have the same alias. 
-``` 
+Virtual Domains introduces these concepts while remaining as Joomla-native as possible.
 
-The workaround for this is have a separator for the root menu item of each website menu, and then have the site root pages as children.  This structure will add a prefix directory to each of the site pages, but at least then it is possible to control the pages names.
+Examples:
 
-```
-e.g. domain1.com/dom1/about.html and domain2.com/dom2/about.html is allowed, and will have no conflicting aliases.
-```
-
-This option will strip out the top level menu item alias from the SEF url to allow the above example to show the following in the browser address bar:
-
-```
-domain1.com/about.html and domain2.com/about.html
+```text
+example-one.com
+example-two.com
+example-three.com
 ```
 
-### How does it work?
+can all run from the same Joomla installation while having:
 
-Build rules are attached to the SiteRouter so that after a SEF URL is built, the top level menu item alias is stripped from what's generated.  When parsing a URL, the top level menu item alias is injected back in.
+- Different templates
+- Different menu trees
+- Different home pages
+- Different content
+- Different site settings
 
-The top level menu item is intended to be a Separator type menu item.
+while still sharing:
 
-### Errors to watch out for
+- Extensions
+- Users
+- Articles
+- Media
+- Infrastructure
 
-404 - Page not found
+---
 
-JROOT\libraries\src\Router\Router.php:153
+# Core Philosophy
 
-The url that is being parsed is still looking for the menu root item in the URL.
+Virtual Domains 2.x follows a simple rule:
+
+> If Joomla already has a native solution, Virtual Domains should use it.
+
+Examples:
+
+| Feature | Owner |
+|----------|----------|
+| Routing Boundaries | Virtual Domains |
+| Domain Mapping | Virtual Domains |
+| Site Configuration | Virtual Domains |
+| Templates | Virtual Domains |
+| Languages | Joomla |
+| ACL | Joomla |
+| Menu Associations | Joomla |
+| Component Access | Joomla |
+| Categories | Joomla |
+
+This principle dramatically simplifies both configuration and maintenance.
+
+---
+
+# Site Boundaries
+
+The fundamental concept in Virtual Domains 2.x is the Site Boundary.
+
+Every page belongs to one of three locations:
+
+```text
+Inside Current Site
+Inside Global Resources
+Outside Site Boundary
+```
+
+Requests are processed according to:
+
+```text
+Current Site
+    ↓
+Current Site Tree
+    ↓
+Global Resources
+    ↓
+404
+```
+
+This replaces several legacy features from previous versions.
+
+---
+
+# Infrastructure Menu Types
+
+Virtual Domains introduces several special menu item types.
+
+These menu items exist for structure and configuration purposes only.
+
+They do not appear in generated URLs.
+
+## Virtual Domain Root
+
+```text
+VD Root
+```
+
+Defines the root boundary of a Virtual Domain.
+
+Every site has exactly one Virtual Domain Root.
+
+Example:
+
+```text
+VD Root
+├─ Home
+├─ About
+└─ Contact
+```
+
+Responsibilities:
+
+- Defines site ownership
+- Defines routing boundary
+- Defines site scope
+- Associates menu trees with a Virtual Domain
+
+---
+
+## Virtual Language Branch
+
+```text
+VD Language
+```
+
+Defines a language-specific content tree within a Virtual Domain.
+
+Example:
+
+```text
+VD Root
+├─ VD Language (en-NZ)
+│   ├─ Home
+│   ├─ About
+│   └─ News
+│
+└─ VD Language (mi-NZ)
+    ├─ Home
+    ├─ About
+    └─ News
+```
+
+Responsibilities:
+
+- Defines language boundaries
+- Organizes multilingual content
+- Integrates with Joomla Language Filter
+- Integrates with Joomla Associations
+
+Language prefixes such as:
+
+```text
+/mi/
+```
+
+remain Joomla's responsibility.
+
+Virtual Domains does not implement custom language routing.
+
+---
+
+## Virtual Menu Container
+
+```text
+VD Container
+```
+
+Defines a navigation grouping container.
+
+A Virtual Menu Container does not affect routing, ownership, or language behaviour.
+
+Its purpose is to organise alternate menu structures.
+
+Typical uses:
+
+```text
+Footer Menu
+Utility Menu
+Account Menu
+Mobile Navigation
+```
+
+Example:
+
+```text
+VD Container
+├─ About (Alias)
+├─ Contact (Alias)
+└─ Facebook (External URL)
+```
+
+Responsibilities:
+
+- Alternative navigation structures
+- Aliases
+- External URLs
+- Menu-only organisation
+
+Not intended for primary content.
+
+---
+
+## Virtual Domain Global
+
+```text
+VD Global
+```
+
+Defines globally accessible resources.
+
+Child items are available from every Virtual Domain.
+
+Example:
+
+```text
+VD Global
+├─ Image Service
+├─ File Service
+└─ API Endpoint
+```
+
+Used for:
+
+- Shared downloads
+- Image processing
+- APIs
+- Shared services
+
+Global items are exempt from site boundary restrictions.
+
+---
+
+# URL Behaviour
+
+Infrastructure nodes are hidden from URLs.
+
+The following:
+
+```text
+VD Root
+└─ VD Language (en)
+   └─ About
+      └─ History
+```
+
+becomes:
+
+```text
+/about/history.html
+```
+
+not:
+
+```text
+/root/en/about/history.html
+```
+
+Likewise:
+
+```text
+VD Global
+└─ Image
+```
+
+becomes:
+
+```text
+/ image /...
+```
+
+not:
+
+```text
+/virtual-global/image/...
+```
+
+---
+
+# Recommended Menu Structures
+
+## Single Language Site
+
+```text
+VD Root
+├─ Home
+├─ About
+├─ News
+└─ Contact
+```
+
+---
+
+## Multilingual Site
+
+```text
+VD Root
+├─ VD Language (en)
+│   ├─ Home
+│   ├─ About
+│   └─ News
+│
+└─ VD Language (mi)
+    ├─ Home
+    ├─ About
+    └─ News
+```
+
+Language switching should be implemented using Joomla associations.
+
+---
+
+## Site With Footer Navigation
+
+```text
+VD Root
+├─ Home
+├─ About
+├─ News
+│
+└─ VD Container
+    ├─ About (Alias)
+    ├─ Contact (Alias)
+    └─ Privacy (Alias)
+```
+
+---
+
+## Shared Services
+
+```text
+VD Global
+├─ Image Processor
+├─ Downloads
+└─ API Endpoint
+```
+
+Accessible across all sites.
+
+---
+
+# Site Configuration
+
+Each Virtual Domain may define custom site configuration values.
+
+These are stored as key/value pairs on the domain record.
+
+Examples:
+
+```text
+gtm_id
+google_maps_key
+facebook_pixel
+contact_email
+region_name
+```
+
+Useful when multiple domains share a template but require different configuration.
+
+Example:
+
+```text
+Site A
+└─ GTM-AAAAAAA
+
+Site B
+└─ GTM-BBBBBBB
+```
+
+Both sites may use the same template while exposing different values.
+
+Template configuration values can be accessed using:
+
+```php
+VirtualDomainsHelper::getTemplateCustomConfig();
+```
+
+or:
+
+```php
+VirtualDomainsHelper::getTemplateCustomConfigValue('gtm_id');
+```
+
+Virtual Domains does not inject these values into:
+
+```php
+$_REQUEST
+$GLOBALS
+```
+
+or Joomla configuration objects.
+
+Configuration is explicitly accessed through the provided helper methods.
+
+---
+
+# Removed Legacy Features
+
+Several features from previous versions have been intentionally removed.
+
+## Menu Filtering
+
+Removed.
+
+Replaced by:
+
+```text
+Site Boundaries
+```
+
+---
+
+## Component Filtering
+
+Removed.
+
+Replaced by:
+
+```text
+Site Boundaries
+```
+
+and standard Joomla access control.
+
+---
+
+## View-Level Inheritance
+
+Removed.
+
+Use Joomla ACL.
+
+---
+
+## Home Item Translation Mapping
+
+Removed.
+
+Use Joomla Language Associations.
+
+---
+
+## Runtime Parameter Injection
+
+Removed.
+
+Use Site Configuration values through:
+
+```php
+VirtualDomainsHelper::getTemplateCustomConfig()
+```
+
+or:
+
+```php
+VirtualDomainsHelper::getTemplateCustomConfigValue()
+```
+
+---
+
+# Migration Notes
+
+Existing Virtual Domains installations can be upgraded.
+
+However, menu restructuring will often be required.
+
+The largest changes are:
+
+### Previous versions
+
+```text
+Flat Site Structure
+Menu Filtering
+Component Filtering
+Translation Mapping
+```
+
+### Virtual Domains 2.x
+
+```text
+VD Root
+VD Language
+VD Container
+VD Global
+```
+
+Administrators should review menu structures after upgrading and reorganize content into the recommended hierarchy.
+
+---
+
+# Design Principles
+
+Virtual Domains 2.x is built around the following principles:
+
+1. A site is a boundary.
+2. Joomla owns languages.
+3. Joomla owns ACL.
+4. Joomla owns menu associations.
+5. Infrastructure nodes are invisible in URLs.
+6. Shared resources belong in VD Global.
+7. Navigation structures belong in VD Containers.
+8. Language trees belong in VD Language branches.
+9. Site-specific configuration belongs on the Virtual Domain record.
+10. If Joomla already solves a problem natively, Virtual Domains should not replace it.
+
+Following these rules produces simpler configurations, cleaner routing, and a significantly smaller maintenance burden than previous versions.
