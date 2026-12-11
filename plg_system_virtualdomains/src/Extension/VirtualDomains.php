@@ -158,25 +158,27 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
         $config = Factory::getConfig();
 
         $options = [
-            'metadesc',
+            'MetaDesc',
             'robots',
             'sitename',
             'mailfrom',
-            'fromname',
-            'override'
+            'fromname'
         ];
+
+        // Specific overrides
+        $domainParams = json_decode($domain->params);
 
         foreach ($options as $option) {
 
             $property = strtolower($option);
 
             if (
-                isset($domain->$property)
-                && trim((string) $domain->$property) !== ''
+                isset($domainParams->$property)
+                && trim((string) $domainParams->$property) !== ''
             ) {
                 $config->set(
                     $option,
-                    $domain->$property
+                    $domainParams->$property
                 );
             }
         }

@@ -8,6 +8,8 @@ use Janguo\Component\VirtualDomains\Site\Model\VirtualDomainModel;
 use Joomla\CMS\Application\SiteApplication;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Router\Route;
+use Joomla\Plugin\System\VirtualDomains\Service\Runtime;
+use stdClass;
 
 abstract class VirtualDomainsHelper
 {
@@ -57,5 +59,59 @@ abstract class VirtualDomainsHelper
         $homeMenuItem = $menu->getItem($vd->menuid);
         $menuType = $homeMenuItem->menutype;
         return $menu->getItems(array('menutype'), array($menuType));
+    }
+
+    /**
+     * Gets custom config values for current domain
+     *
+     * @return Object
+     */
+    public static function getTemplateCustomConfig() {
+        $domain = Runtime::getDomain();
+
+        $config = new stdClass();
+
+        if (!$domain) {
+            return $config;
+        }
+
+        $customConfig = json_decode(
+            $domain->custom_config ?? '{}'
+        );
+
+        if (!$customConfig) {
+            return $config;
+        }
+
+        foreach ($customConfig as $row) {
+
+            if (
+                empty($row->key)
+                || !isset($row->value)
+            ) {
+                continue;
+            }
+
+            $config->{$row->key} = $row->value;
+        }
+
+        return $config;
+    }
+
+    /**
+     * Gets custom config value for current domain
+     *
+     * @param string $key
+     * @param mixed $default
+     * @return mixed
+     */
+    public static function getTemplateCustomConfigValue(
+        string $key,
+        mixed $default = null
+    ): mixed
+    {
+        $config = self::getTemplateCustomConfig();
+
+        return $config->{$key} ?? $default;
     }
 }
