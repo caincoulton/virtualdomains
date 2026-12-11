@@ -66,13 +66,7 @@ $app = Factory::getApplication();
                                 <th scope="col">
                                     <?php echo HTMLHelper::_('searchtools.sort', 'COM_VIRTUALDOMAINS_DOMAIN', 'a.domain', $listDirn, $listOrder ); ?>
                                 </th>
-                                <th scope="col">
-                                    <?php echo HTMLHelper::_('searchtools.sort', 'TEMPLATE_LABEL', 'a.template', $listDirn, $listOrder ); ?>
-                                </th>
-                                <th scope="col">
-                                    <?php echo Text::_('HOST_CHECK');?>
-                                </th>
-                                <th scope="col" class="text-center">
+                                <th scope="col" class="w-1 text-center">
                                     <?php echo Text::_('View');?>
                                 </th>
                                 <th scope="col" class="w-5 d-none d-md-table-cell">
@@ -91,7 +85,7 @@ $app = Factory::getApplication();
 
                                 $preViewModalHandlerLink= "https://". $this->escape( $item->domain );
                         ?>
-                            <tr class="row<?php echo $i % 2; ?>">
+                            <tr class="row<?php echo $i % 2; ?> <?php if($item->state != 1 ){ ?> disabled<?php } ?>">
                                 <td class="text-center">
                                     <?php echo HTMLHelper::_('grid.id', $i, $item->id, false, 'cid', 'cb', $item->domain); ?>
                                 </td>
@@ -110,22 +104,25 @@ $app = Factory::getApplication();
                                         <?php  endif; ?>
 
                                     </div>
-                                </th>	
-
-                                <td class="small d-none d-md-table-cell">
-                                    <?php echo $item->template; ?>
-                                </td>
-                                <td class="small d-none d-md-table-cell">
-                                    <span data-host="<?php echo $item->domain; ?>" class="hostcheck" data-state="<?php echo $item->state; ?>"></span>
-                                </td>														
+                                    <div class="small break-word">
+                                        <?php echo 'Template: ' . $item->template ?>
+                                    </div>
+                                    <?php if($item->state == 1) { ?>
+                                    <div class="small break-word">
+                                        Hostcheck: <span data-host="<?php echo $item->domain; ?>" class="hostcheck" data-state="<?php echo $item->state; ?>"></span>
+                                    </div>
+                                    <?php } ?>
+                                </th>											
                                 <td class="text-center d-none d-md-table-cell">
+                                    <?php if($item->state == 1) { ?>
                                     <a
                                         href="<?php echo $preViewModalHandlerLink; ?>"
                                         target="_blank"
-                                        class="btn btn-sm btn-outline-primary"
+                                        class="btn btn-sm btn-outline-primary text-nowrap"
                                     >
                                         <?php echo Text::_('View'); ?>
                                     </a>
+                                    <?php } ?>
                                 </td>
                                 <td class="d-none d-md-table-cell">
                                     <?php echo $item->id; ?>
