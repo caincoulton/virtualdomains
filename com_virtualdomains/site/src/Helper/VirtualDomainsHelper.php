@@ -5,12 +5,8 @@ namespace Janguo\Component\VirtualDomains\Site\Helper;
 defined('_JEXEC') or die;
 
 use Janguo\Component\VirtualDomains\Site\Model\VirtualDomainModel;
-use Joomla\CMS\Access\Access;
+use Joomla\CMS\Application\SiteApplication;
 use Joomla\CMS\Factory;
-use Joomla\CMS\HTML\HTMLHelper;
-use Joomla\CMS\Object\CMSObject;
-use Joomla\CMS\Language\Text;
-use Joomla\CMS\Toolbar\Toolbar;
 use Joomla\CMS\Router\Route;
 
 abstract class VirtualDomainsHelper
@@ -24,7 +20,10 @@ abstract class VirtualDomainsHelper
      * @return string
      */
     public static function getCrossDomainLink($itemId) {
-        $menu = Factory::getApplication()->getMenu();
+        /** @var SiteApplication */
+        $app = Factory::getApplication();
+
+        $menu = $app->getMenu();
         $item = $menu->getItem($itemId);
 
         $db = Factory::getDbo();
@@ -51,6 +50,8 @@ abstract class VirtualDomainsHelper
     public static function getCurrentMenuItems() {
         $model = new VirtualDomainModel();
         $vd = $model->getCurrentDomain();
+
+        /** @var SiteApplication */
         $app = Factory::getApplication();
         $menu = $app->getMenu('site');
         $homeMenuItem = $menu->getItem($vd->menuid);

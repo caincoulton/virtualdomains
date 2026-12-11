@@ -13,14 +13,6 @@
 			readonly="true"
 		/>
 
-		<field
-			name="viewlevel"
-			type="hidden"
-			default="0"
-			required="true"
-			readonly="true"
-		/>
-
 		<field 
 			name="domain" 
 			type="text" 

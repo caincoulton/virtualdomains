@@ -1,0 +1,15 @@
+{
+    "$schema": "https://developer.joomla.org/schemas/json-schema/web_assets.json",
+    "name": "com_virtualdomains",
+    "version": "1.0.0",
+    "assets": [
+        {
+            "name": "com_virtualdomains.hostcheck",
+            "type": "script",
+            "uri": "com_virtualdomains/hostcheck.min.js",
+            "dependencies": [
+                "core"
+            ]
+        }
+    ]
+}

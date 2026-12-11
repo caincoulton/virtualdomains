@@ -1,21 +1,15 @@
 <?php
 
-/**
-* @version		$Id:virtualdomain.php  1 2014-02-26 11:56:55Z mliebler $
-* @package		Virtualdomains
-* @subpackage 	Models
-* @copyright	Copyright (C) 2014, Michael Liebler. All rights reserved.
-* @license #http://www.gnu.org/licenses/gpl-2.0.html GNU/GPL
-*/
-
 namespace Janguo\Component\VirtualDomains\Administrator\Model;
 
 defined('_JEXEC') or die;
 
+use Joomla\CMS\Application\SiteApplication;
 use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Model\AdminModel;
 use Joomla\CMS\Form\FormHelper;
 use Joomla\CMS\MVC\View\GenericDataException;
+use Joomla\CMS\Table\Table;
 
 class VirtualDomainModel extends AdminModel { 
 	/**
@@ -65,147 +59,18 @@ class VirtualDomainModel extends AdminModel {
 	 */
 	protected function loadFormData()
 	{
-		
 		// Check the session for previously entered form data.
+
+		/** @var SiteApplication */
 		$app  = Factory::getApplication();
 		$data = $app->getUserState('com_virtualdomains.edit.virtualdomain.data', array());
 
 		if (empty($data))
 		{
 			$data = $this->getItem();
-		
-		}
-		
-		if(version_compare(JVERSION,'4','<')){
-			$this->preprocessData('com_virtualdomains.virtualdomain', $data);
-		}
-		
+		}		
 
 		return $data;
-	}
-	
-	public function beforeSave($data)
-	{
-		$db = $this->getDatabase();
-
-		if(isset($data['template_style_id'])) {
-			$query = $db->getQuery(true);
-			$query->select('template')
-				->from('#__template_styles')
-				->where('id = ' . (int) $data['template_style_id']);
-			$db->setQuery($query);
-			$data['template'] = $db->loadResult();
-		}
-
-		$query = $db->getQuery(true);
-		$query->select('id')
-			->from('#__viewlevels')
-			->where('title = ' . $db->Quote($data['domain']) . ' OR id = ' . (int) $data['viewlevel']);
-		$db->setQuery($query);
-		$viewlevel = $db->loadResult();
-		
-		//Add or update viewlevel
-		if($viewlevel) {
-			$query = "UPDATE #__viewlevels SET title = ".$db->Quote($data['domain'])." WHERE id = ". (int) $viewlevel ;
-			$db->setQuery($query);
-			$db->execute();
-			$data['viewlevel'] = $viewlevel;
-		} else {
-			$query = "INSERT INTO #__viewlevels SET rules = ". $db->Quote('[]').",  title = ".$db->Quote($data['domain']);
-			$db->setQuery($query);
-			$db->execute();
-			$data['viewlevel'] = $db->insertid();
-		}
-
-
-
-		return $data;
-	}
-	
-	/**
-	 * Method to delete assigned viewlevels
-	 * @param int/array $cid
-	 * @return boolean
-	 */
-	public function preDelete($cid) {
-		$db = $this->getDatabase();
-
-		if(is_array($cid)) {
-			foreach($cid as $id) {
-				$row = $this->getTable();
-				$row->load($id);
-				var_dump($row);
-				if($row->viewlevel) {
-					echo 'DELETE FROM #__viewlevels WHERE id = '.(int) $row->viewlevel.'<br />';
-					$db->setQuery('DELETE FROM #__viewlevels WHERE id = '.(int) $row->viewlevel);
-					$db->execute();
-				}
-			}
-		} else {
-			$row = $this->getTable();
-			$row->load($cid);
-			if($row->viewlevel) {
-				echo 'DELETE FROM #__viewlevels WHERE id = '.(int) $row->viewlevel.'<br />';
-				$db->setQuery('DELETE FROM #__viewlevels WHERE id = '.(int) $row->viewlevel);
-				$db->execute();
-			}
-		}
-
-		return true;	
-	}
-	
-	/**
-	 * Override parent method validate
-	 * @param Form $form
-	 * @param array $data
-	 * @param string $group
-	 * @return array
-	 */
-	public function validate($form, $data, $group = null) {
-		$origparams = isset($data['params']) ? $data['params'] : array();
-		$data = parent::validate($form, $data, $group);
-		$data['params'] = isset($data['params']) ? array_merge($data['params'], $origparams) : $origparams;
-		return $data;
-	}	
-	
-	/**
-	 * Method to set a template style as home.
-	 *
-	 * @param	int		The primary key ID for the style.
-	 *
-	 * @return	boolean	True if successful.
-	 * @throws	Exception
-	 */
-	public function setDefault($cids, $value = 1)
-	{
-		// Initialise variables.
-		$db		= $this->getDatabase();		
-		$cids = (array) $cids;
-		$id = (int) $cids[0];
-
-		// Reset the home fields for the client_id.
-		$db->setQuery(
-				'UPDATE #__virtualdomains' .
-				' SET home= ' .$db->Quote('0').
-				' WHERE home = '.$db->Quote('1')
-		);
-	
-		if (!$db->execute()) {
-			throw new GenericDataException($db->getErrorMsg(), 500);
-		}
-	
-		// Set the new home style.
-		$db->setQuery(
-				'UPDATE  #__virtualdomains' .
-				' SET home ='. (int) $value.
-				' WHERE id = '.(int) $id
-		);
-	
-		if (!$db->execute()) {
-			throw new GenericDataException($db->getErrorMsg(), 500);
-		}
-	
-		return true;
 	}
 
 	/**
@@ -219,21 +84,26 @@ class VirtualDomainModel extends AdminModel {
 	 */
 	protected function prepareTable($table)
 	{
-		/* define which columns can have NULL values */
-		// $defnull = array();
-		// foreach ($defnull as $val){
-		// 	/* define the rules when the value is set NULL */
-		// 	if (!strlen($table->$val)){
-		// 		$table->$val = NULL;
-		// 	}
-		// }
-
-        // Process data
-		$input = Factory::getApplication()->input;
-		$customConfig = $input->post->get('jform', array(), 'ARRAY')['custom_config'];
-
-		if(is_array($customConfig)){
-			$table->custom_config = json_encode($customConfig);
+		// Encode custom config
+		if(is_array($table->custom_config)){
+			$table->custom_config = json_encode($table->custom_config);
 		}
+
+		// Get template name based on given template style id
+		if (!empty($table->template_style_id))
+		{
+			$db = $this->getDatabase();
+
+			$query = $db->getQuery(true)
+				->select($db->quoteName('template'))
+				->from($db->quoteName('#__template_styles'))
+				->where($db->quoteName('id') . ' = ' . (int) $table->template_style_id);
+
+			$db->setQuery($query);
+
+			$table->template = $db->loadResult();
+		}
+
+		parent::prepareTable($table);
 	}
 }

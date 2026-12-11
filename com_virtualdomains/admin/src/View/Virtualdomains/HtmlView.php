@@ -12,18 +12,13 @@ namespace Janguo\Component\VirtualDomains\Administrator\View\VirtualDomains;
 
 defined('_JEXEC') or die;
 
-use Joomla\CMS\Factory;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Language\Text;
-use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\MVC\View\GenericDataException;
 use Joomla\CMS\Toolbar\Toolbar;
 use Joomla\CMS\Toolbar\ToolbarHelper;
-use Joomla\Component\Content\Administrator\Helper\ContentHelper;
-use Janguo\Component\VirtualDomains\Administrator\Helper\VirtualDomainsHelper;
-
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
-use Joomla\CMS\Uri\Uri;
+use Joomla\CMS\Toolbar\Button\DropdownButton;
 
 /**
  * HTML View class for the Virtual Domains component
@@ -71,18 +66,12 @@ class HtmlView extends BaseHtmlView
 	 */
 	public $activeFilters;
 
-
 	/**
 	 *  Displays the list view
 	 * @param string $tpl
 	 */
 	public function display($tpl = null)
 	{
-		HTMLHelper::_('jquery.framework');
-
-		$doc = Factory::getDocument();
-		$doc->addScript('/media/com_virtualdomains/js/hostcheck.min.js');
-
 		$this->items		= $this->get('Items');
 		$this->pagination	= $this->get('Pagination');
 		$this->state		= $this->get('State');
@@ -109,18 +98,19 @@ class HtmlView extends BaseHtmlView
 	 */
 	protected function addToolbar()
 	{
-		$canDo = VirtualDomainsHelper::getActions();
+		$user = $this->getCurrentUser();
 		$toolbar = Toolbar::getInstance('toolbar');
 		// $toolbar = $this->getDocument()->getToolbar(); // Joomla 5+ 
 		
 		ToolbarHelper::title( Text::_( 'Virtual Domains' ), 'generic.png' );
 
-		if ($canDo->get('core.create')) 
+		if ($user->authorise('core.create', 'com_virtualdomains'))
 		{
 			$toolbar->addNew('virtualdomain.add');
 		}
 
-		if ($canDo->get('core.edit.state')) {
+		if ($user->authorise('core.edit.state', 'com_virtualdomains'))
+		{
             /** @var  DropdownButton $dropdown */
             $dropdown = $toolbar->dropdownButton('status-group')
                 ->text('JTOOLBAR_CHANGE_STATUS')
@@ -131,18 +121,16 @@ class HtmlView extends BaseHtmlView
 
             $childBar = $dropdown->getChildToolbar();
 
-            if ($canDo->get('core.edit.state')) {
-                $childBar->publish('virtualdomains.publish')->listCheck(true);
+			$childBar->publish('virtualdomains.publish')->listCheck(true);
+			$childBar->unpublish('virtualdomains.unpublish')->listCheck(true);
 
-                $childBar->unpublish('virtualdomains.unpublish')->listCheck(true);
-
-                if ($this->state->get('filter.state') != -2) {
-                    $childBar->trash('virtualdomains.trash')->listCheck(true);
-                }
-            }
+			if ($this->state->get('filter.state') != -2) {
+				$childBar->trash('virtualdomains.trash')->listCheck(true);
+			}
         }
 
-        if ($this->state->get('filter.state') == -2 && $canDo->get('core.delete')) {
+        if ($this->state->get('filter.state') == -2 && $user->authorise('core.delete', 'com_virtualdomains')) 
+		{
             $toolbar->delete('virtualdomains.delete', 'JTOOLBAR_DELETE_FROM_TRASH')
                 ->message('JGLOBAL_CONFIRM_DELETE')
                 ->listCheck(true);

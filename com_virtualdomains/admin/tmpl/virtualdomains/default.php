@@ -19,7 +19,8 @@ use Joomla\CMS\Router\Route;
 /** @var \Joomla\CMS\WebAsset\WebAssetManager $wa */
 $wa = $this->getDocument()->getWebAssetManager();
 $wa->useScript('table.columns')
-    ->useScript('multiselect');
+    ->useScript('multiselect')
+    ->useScript('com_virtualdomains.hostcheck');
 
 $user      = $this->getCurrentUser();
 $userId    = $user->id;

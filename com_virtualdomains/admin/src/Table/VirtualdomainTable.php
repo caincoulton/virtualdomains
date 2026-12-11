@@ -69,20 +69,13 @@ class VirtualDomainTable extends Table
 	 * @since 1.0
 	 */
 	public function check()
-	{
-		if ($this->id === 0) {
-			//get next ordering
-
-			$this->ordering = $this->getNextOrder();
-		}
-		
+	{	
 		/** No www */		
-		if (strpos($this->domain,'www.') ===0) {
-			$this->domain = substr($this->domain,4);			
+		if (strpos($this->domain, 'www.') === 0) {
+			$this->domain = substr($this->domain, 4);			
 		}
 		
 	    /** check for valid name */
-
 		if (trim($this->domain) == '') {
 			$this->setError(Text::_('Your Domain must have a name.'));
 			return false;

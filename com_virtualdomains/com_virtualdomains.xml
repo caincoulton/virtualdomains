@@ -32,6 +32,7 @@
 
     <media destination="com_virtualdomains" folder="media">
         <folder>js</folder>
+        <filename>joomla.asset.json</filename>
     </media>
 
     <administration>

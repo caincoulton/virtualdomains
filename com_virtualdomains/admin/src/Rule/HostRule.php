@@ -39,17 +39,23 @@ class HostRule extends FormRule
 	 * Method to test if an e-mail address is unique.
 	 *
 	 * @param	object		$field		A reference to the form field.
-	 * @param	mixed		$values		The values to test for validiaty.
+	 * @param	mixed		$value		The values to test for validity.
 	 * @return	mixed		JException on invalid rule, true if the value is valid, false otherwise.
 	 * @since	1.6
 	 */
 	
-	public function test(SimpleXMLElement $field, $values, $group = null, Registry $input = null, Form $form = null)
+	public function test(SimpleXMLElement $field, $value, $group = null, Registry $input = null, Form $form = null)
 	{
+		// Must not contain scheme
+		if (preg_match('#^https?://#i', $value))
+		{
+			return false;
+		}
 
-		if(stristr($values,'http://')) return false;
-
-		// Test the value against the regular expression.
-		return parent::test($field, $values);
+		// Test against valid URL pattern
+		return (bool) filter_var(
+			'http://' . $value,
+			FILTER_VALIDATE_URL
+		);
 	}
 }
