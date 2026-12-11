@@ -209,10 +209,3 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
         return $service->findByHost($host);
     }
 }
-
-
-/*
-TODO: 
-    * Language switching
-    * Tests
-*/
