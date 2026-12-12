@@ -1,21 +1,12 @@
 <?php
 
-/**
- * @version		$Id:view.html.php 1 2014-02-26 11:56:55Z mliebler $
- * @package		Virtualdomains
- * @subpackage 	Views
- * @copyright	Copyright (C) 2014, Michael Liebler. All rights reserved.
- * @license #http://www.gnu.org/licenses/gpl-2.0.html GNU/GPL
- */
-
 namespace Janguo\Component\VirtualDomains\Administrator\View\VirtualDomains;
 
 defined('_JEXEC') or die;
 
+use Janguo\Component\VirtualDomains\Administrator\Model\VirtualDomainsModel;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Language\Text;
-use Joomla\CMS\MVC\View\GenericDataException;
-use Joomla\CMS\Toolbar\Toolbar;
 use Joomla\CMS\Toolbar\ToolbarHelper;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
 use Joomla\CMS\Toolbar\Button\DropdownButton;
@@ -72,19 +63,16 @@ class HtmlView extends BaseHtmlView
 	 */
 	public function display($tpl = null)
 	{
-		$this->items		= $this->get('Items');
-		$this->pagination	= $this->get('Pagination');
-		$this->state		= $this->get('State');
-		$this->filterForm    	= $this->get('FilterForm');
-		$this->activeFilters 	= $this->get('ActiveFilters');
+		/** @var VirtualDomainsModel $model */
+        $model = $this->getModel();
+
+		$this->items         = $model->getItems();
+        $this->pagination    = $model->getPagination();
+        $this->state         = $model->getState();
+        $this->filterForm    = $model->getFilterForm();
+        $this->activeFilters = $model->getActiveFilters();
 
 		$this->params = ComponentHelper::getParams( 'com_virtualdomains' );
-		
-		// Check for errors.
-		if (\count($errors = $this->get('Errors')))
-		{
-			throw new GenericDataException(implode("\n", $errors), 500);
-		}
 
 		$this->addToolbar();
 
@@ -99,8 +87,7 @@ class HtmlView extends BaseHtmlView
 	protected function addToolbar()
 	{
 		$user = $this->getCurrentUser();
-		$toolbar = Toolbar::getInstance('toolbar');
-		// $toolbar = $this->getDocument()->getToolbar(); // Joomla 5+ 
+		$toolbar = $this->getDocument()->getToolbar();
 		
 		ToolbarHelper::title( Text::_( 'Virtual Domains' ), 'generic.png' );
 

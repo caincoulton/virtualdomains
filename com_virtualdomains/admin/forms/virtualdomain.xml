@@ -18,25 +18,25 @@
 			type="text" 
 			required="true"
 			validate="host"
-			label="HOST_NAME_LABEL"
+			label="COM_VIRTUALDOMAINS_FIELD_HOST_NAME_LABEL"
 			hint="subdomain.mydomain.com"
-			description="HOST_NAME_DESC" 
+			description="COM_VIRTUALDOMAINS_FIELD_HOST_NAME_DESC" 
 		/>
 
 		<field
 			name="vdroot_menuid"
 			type="vdroot"
 			required="true"
-			label="VDROOT_MENU_ID_LABEL"
-			description="VDROOT_MENU_ID_DESC"
+			label="COM_VIRTUALDOMAINS_FIELD_VDROOT_MENU_ID_LABEL"
+			description="COM_VIRTUALDOMAINS_FIELD_VDROOT_MENU_ID_DESC"
 		/>
 
 		<field
 			name="menuid"
 			type="vdmenuitem"
 			required="true"
-			label="MENU_ID_LABEL"
-			description="MENU_ID_DESC"
+			label="COM_VIRTUALDOMAINS_FIELD_MENU_ID_LABEL"
+			description="COM_VIRTUALDOMAINS_FIELD_MENU_ID_DESC"
 		/>
 
 		<field
@@ -50,8 +50,8 @@
 		<field
 			name="template_style_id"
 			type="templatestyle"
-			label="TEMPLATE_LABEL"
-			description="TEMPLATE_DESC"
+			label="COM_VIRTUALDOMAINS_FIELD_TEMPLATE_LABEL"
+			description="COM_VIRTUALDOMAINS_FIELD_TEMPLATE_DESC"
 			filter="int"
 		>
 			<option value="0">JOPTION_USE_DEFAULT</option>
@@ -97,8 +97,8 @@
 				name="sitename" 
 				type="text"
 				default="" 
-				label="CONFIG_SITENAME" 
-				description="CONFIG_SITENAME_DESC">
+				label="COM_VIRTUALDOMAINS_FIELD_SITENAME" 
+				description="COM_VIRTUALDOMAINS_FIELD_SITENAME_DESC">
 			</field>
 		</fields>
 	</fieldset>
@@ -109,28 +109,26 @@
 				name="fromname" 
 				type="text"
 				default="" 
-				label="CONFIG_FROMNAME" 
-				description="CONFIG_FROMNAME_DESC">
+				label="COM_VIRTUALDOMAINS_FIELD_FROMNAME" 
+				description="COM_VIRTUALDOMAINS_FIELD_FROMNAME_DESC">
 			</field>
 
 			<field 
 				name="mailfrom" 
 				type="text"
 				default="" 
-				label="CONFIG_MAILFROM" 
-				description="CONFIG_MAILFROM_DESC">
+				label="COM_VIRTUALDOMAINS_FIELD_MAILFROM" 
+				description="COM_VIRTUALDOMAINS_FIELD_MAILFROM_DESC">
 			</field>
 		</fields>
 	</fieldset>
 
-	<fieldset
-		name="metadata"
-		label="COM_CONFIG_METADATA_SETTINGS">
+	<fieldset name="metadata">
 		<fields name="params">
 			<field
 				name="metadesc"
 				type="textarea"
-				label="COM_CONFIG_FIELD_METADESC_LABEL"
+				label="COM_VIRTUALDOMAINS_FIELD_METADESC_LABEL"
 				filter="string"
 				rows="3"
 				cols="30"
@@ -157,8 +155,8 @@
 		<field
             name="custom_config"
             type="subform"
-            label="CUSTOM_CONFIG_LABEL"
-            description="CUSTOM_CONFIG_DESC"
+            label="COM_VIRTUALDOMAINS_FIELD_CUSTOM_CONFIG_LABEL"
+            description="COM_VIRTUALDOMAINS_FIELD_CUSTOM_CONFIG_DESC"
             multiple="true"
 			buttons="add,remove"
         >

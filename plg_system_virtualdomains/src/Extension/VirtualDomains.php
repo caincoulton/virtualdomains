@@ -39,27 +39,7 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
             return;
         }
 
-        // Host check response - if this becomes more than a simple host check, move into a health reporting plugin
-        $path = trim(
-            parse_url(
-                $_SERVER['REQUEST_URI'] ?? '/',
-                PHP_URL_PATH
-            ),
-            '/'
-        );
-
-        if ($path === '_vd/hostcheck') {
-
-            header('Content-Type: application/json');
-            header('Access-Control-Allow-Origin: *');
-
-            echo json_encode([
-                'success' => true,
-                'hostname' => $_SERVER['HTTP_HOST'] ?? '',
-            ]);
-
-            $app->close();
-        }
+        $this->handleHostCheck();
 
         // Detect domain
         $domain = $this->loadDomain();
@@ -209,5 +189,36 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
         $service = new DomainService();
 
         return $service->findByHost($host);
+    }
+
+    /**
+     * Respond to Virtual Domains health checks.
+     */
+    protected function handleHostCheck(): void
+    {
+        /** @var SiteApplication */
+        $app = Factory::getApplication();
+
+        $path = trim(
+            parse_url(
+                $_SERVER['REQUEST_URI'] ?? '/',
+                PHP_URL_PATH
+            ),
+            '/'
+        );
+
+        if ($path !== '_vd/hostcheck') {
+            return;
+        }
+
+        header('Content-Type: application/json');
+        header('Access-Control-Allow-Origin: *');
+
+        echo json_encode([
+            'success'  => true,
+            'hostname' => $_SERVER['HTTP_HOST'] ?? '',
+        ]);
+
+        $app->close();
     }
 }

@@ -7,32 +7,16 @@
 // no direct access
 defined('_JEXEC') or die('Restricted access');
 
-use Joomla\CMS\Factory;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Layout\LayoutHelper;
 use Joomla\CMS\Router\Route;
-use Joomla\CMS\Toolbar\ToolbarHelper;
 
 /** @var Joomla\CMS\WebAsset\WebAssetManager $wa */
 $wa = $this->document->getWebAssetManager();
 $wa->useScript('keepalive')
 	->useScript('form.validate');
 
-// Set toolbar items for the page
-$edit		= Factory::getApplication()->input->get('edit', true);
-$text = !$edit ? Text::_( 'New' ) : Text::_( 'Edit' );
-ToolBarHelper::title(   Text::_( 'Virtual Domain' ).': <small><small>[ ' . $text.' ]</small></small>' );
-ToolBarHelper::apply('virtualdomain.apply');
-ToolBarHelper::save('virtualdomain.save');
-ToolBarHelper::save2new('virtualdomain.save2new');
-ToolBarHelper::save2copy('virtualdomain.save2copy');
-if (!$edit) {
-	ToolBarHelper::cancel('virtualdomain.cancel');
-} else {
-	// for existing items the button is renamed `close`
-	ToolBarHelper::cancel( 'virtualdomain.cancel');
-}
 ?>
 
 <form action="<?php echo Route::_('index.php?option=com_virtualdomains&layout=edit&id='.(int) $this->item->id);  ?>" method="post" id="adminForm" name="adminForm" aria-label="<?php echo Text::_('COM_VIRTUALDOMAINS_VIRTUALDOMAIN_FORM_' . ((int) $this->item->id === 0 ? 'NEW' : 'EDIT'), true); ?>" class="form-validate">
@@ -58,17 +42,17 @@ if (!$edit) {
 		</div>
 		<?php echo HTMLHelper::_('uitab.endTab'); ?>
 
-		<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'siteconfig', Text::_( 'Site_Config' )); ?>
+		<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'siteconfig', Text::_( 'COM_VIRTUALDOMAINS_TAB_LABEL_SITE_CONFIG' )); ?>
 
 		<fieldset id="fieldset-associations" class="options-form">
-			<legend><?php echo Text::_('LABEL_SITE_CONFIG'); ?></legend>
+			<legend><?php echo Text::_('COM_VIRTUALDOMAINS_FIELDSET_LABEL_SITE_CONFIG'); ?></legend>
 			<div>
 				<?php echo $this->form->renderFieldset('siteconfig'); ?>
 			</div>
 		</fieldset>
 
 		<fieldset id="fieldset-associations" class="options-form">
-			<legend><?php echo Text::_('LABEL_MAIL'); ?></legend>
+			<legend><?php echo Text::_('COM_VIRTUALDOMAINS_FIELDSET_LABEL_MAIL'); ?></legend>
 			<div>
 				<?php echo $this->form->renderFieldset('mail'); ?>
 			</div>
@@ -76,18 +60,18 @@ if (!$edit) {
 
 		<?php echo HTMLHelper::_('uitab.endTab'); ?>
 
-		<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'metadata', Text::_( 'LABEL_META_DATA' )); ?>
+		<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'metadata', Text::_( 'COM_VIRTUALDOMAINS_TAB_LABEL_METADATA' )); ?>
 		<fieldset id="fieldset-associations" class="options-form">
-            <legend><?php echo Text::_('LABEL_META_DATA'); ?></legend>
+            <legend><?php echo Text::_('COM_VIRTUALDOMAINS_FIELDSET_LABEL_METADATA'); ?></legend>
             <div>
             	<?php echo $this->form->renderFieldset('metadata'); ?>
             </div>
         </fieldset>
 		<?php echo HTMLHelper::_('uitab.endTab'); ?>
 
-		<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'customconfig', Text::_( 'CUSTOM_CONFIG_TAB_LABEL' )); ?>
+		<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'customconfig', Text::_( 'COM_VIRTUALDOMAINS_TAB_LABEL_CUSTOM_CONFIG' )); ?>
 		<fieldset id="fieldset-associations" class="options-form">
-            <legend><?php echo Text::_('CUSTOM_CONFIG_TAB_LABEL'); ?></legend>
+            <legend><?php echo Text::_('COM_VIRTUALDOMAINS_FIELDSET_LABEL_CUSTOM_CONFIG'); ?></legend>
             <div>
             	<?php echo $this->form->renderFieldset('customconfig'); ?>
             </div>

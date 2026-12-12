@@ -1,21 +1,19 @@
 <?php
 
-/**
-* @version		$Id:virtualdomain.php 1 2014-02-26 11:56:55Z mliebler $
-* @package		Virtualdomains
-* @subpackage 	Views
-* @copyright	Copyright (C) 2014, Michael Liebler. All rights reserved.
-* @license #http://www.gnu.org/licenses/gpl-2.0.html GNU/GPL
-*/
-
 namespace Janguo\Component\VirtualDomains\Administrator\View\VirtualDomain;
 
 defined('_JEXEC') or die;
 
+use Exception;
+use Janguo\Component\VirtualDomains\Administrator\Model\VirtualDomainModel;
+use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
+use Joomla\CMS\Form\Form;
+use Joomla\CMS\Helper\ContentHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\View\GenericDataException;
-use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\CMS\Toolbar\Toolbar;
+use Joomla\CMS\Toolbar\ToolbarHelper;
 
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
 
@@ -67,65 +65,78 @@ class HtmlView extends BaseHtmlView
 	 */
 	public function display($tpl = null) 
 	{
-		
-		Factory::getApplication()->input->set('hidemainmenu', true);
-		
-		$doc = Factory::getDocument();
-		
-		// Initialiase variables.
+		/** @var VirtualDomainModel $model */
 		$model       = $this->getModel();
 		$this->form  = $model->getForm();
 		$this->item  = $model->getItem();
 		$this->state = $model->getState();
-		$this->paramFields = $this->get('ParamFields');
 				
 		// Check for errors.
-		if (\count($errors = $this->get('Errors')))
-		{
-			throw new GenericDataException(implode("\n", $errors), 500);
-		}
+        if (\count($errors = $model->getErrors())) {
+            throw new GenericDataException(implode("\n", $errors), 500);
+        }
 
-		$code = $this->_getJs();
-		
-		$doc->addScriptDeclaration($code);
-		$this->_tabs();
+		$this->addToolbar();
 
-		parent::display($tpl);	
-	}	
-	
-
-	private function _tabs() {
-		$this->tabs = array();
-		$this->tabsstart = HTMLHelper::_('uitab.startTabSet', 'myTab', array('active' => 'details'));
-		$this->tabsend = HTMLHelper::_('uitab.endTabSet');
-		$this->endtab = HTMLHelper::_('uitab.endTab');
-		$this->tabs['details'] = HTMLHelper::_('uitab.addTab', 'myTab', 'details', Text::_('Details'));
-		$this->tabs['siteconfig'] = HTMLHelper::_('uitab.addTab', 'myTab', 'advanced-config', Text::_('Site_Config'));
-		$this->tabs['menufilter'] = HTMLHelper::_('uitab.addTab', 'myTab', 'advanced-menus', Text::_('Menu_Filter'));
-		$this->tabs['accesslevels'] = HTMLHelper::_('uitab.addTab', 'myTab', 'advanced-accesslevel', Text::_('Access_Level_Inheritance'));
-		$this->tabs['components'] = HTMLHelper::_('uitab.addTab', 'myTab', 'components', Text::_( 'COMPONENTS_FILTER' ));
-		$this->tabs['translation'] = HTMLHelper::_('uitab.addTab', 'myTab', 'advanced-translation', Text::_('Translation'));
+		parent::display($tpl);
 	}
-	
-	private function _getJs() {
-		$js = "
-    		function switchMenuMode () {
-     				var form = $('jform_params_menumode');
-     				if(form.value == 'show' || form.value == 'hide') {
-     					$('jform_params_menufilter').disabled=false;
-     				} else {
-     					$('jform_params_menufilter').disabled=true;
-    				}
-    		}
-	
-    		window.addEvent('domready', function() {
-    			switchMenuMode ();
-    			$('jform_params_menumode').addEvent('change',function(){
-					switchMenuMode ();
-				});
-    		});
-    	";
-		return $js;
-	}
-	
+
+	/**
+     * Add the page title and toolbar.
+     *
+     * @return  void
+     *
+     * @since   1.6
+     * @throws  \Exception
+     */
+    protected function addToolbar(): void
+    {
+        Factory::getApplication()->getInput()->set('hidemainmenu', true);
+
+        $user       = $this->getCurrentUser();
+        $userId     = $user->id;
+        $isNew      = ($this->item->id == 0);
+        $checkedOut = !(\is_null($this->item->checked_out) || $this->item->checked_out == $userId);
+        $toolbar    = $this->getDocument()->getToolbar();
+
+        // Since we don't track these assets at the item level, use the category id.
+        $canDo = ContentHelper::getActions('com_virtualdomains', 'category', $this->item->catid);
+
+        ToolbarHelper::title($isNew ? Text::_('COM_VIRTUALDOMAINS_MANAGER_VIRTUALDOMAIN_NEW') : Text::_('COM_VIRTUALDOMAINS_MANAGER_VIRTUALDOMAIN_EDIT'), 'generic virtualdomains');
+
+        // If not checked out, can save the item.
+        if (!$checkedOut && ($canDo->get('core.edit') || \count($user->getAuthorisedCategories('com_virtualdomains', 'core.create')) > 0)) {
+            $toolbar->apply('virtualdomain.apply');
+        }
+
+        $saveGroup = $toolbar->dropdownButton('save-group');
+
+        $saveGroup->configure(
+            function (Toolbar $childBar) use ($checkedOut, $canDo, $user, $isNew) {
+                // If not checked out, can save the item.
+                if (!$checkedOut && ($canDo->get('core.edit') || \count($user->getAuthorisedCategories('com_virtualdomains', 'core.create')) > 0)) {
+                    $childBar->save('virtualdomain.save');
+
+                    if ($canDo->get('core.create')) {
+                        $childBar->save2new('virtualdomain.save2new');
+                    }
+                }
+
+                // If an existing item, can save to a copy.
+                if (!$isNew && $canDo->get('core.create')) {
+                    $childBar->save2copy('virtualdomain.save2copy');
+                }
+            }
+        );
+
+        if (empty($this->item->id)) {
+            $toolbar->cancel('virtualdomain.cancel', 'JTOOLBAR_CANCEL');
+        } else {
+            $toolbar->cancel('virtualdomain.cancel');
+
+            if (ComponentHelper::isEnabled('com_contenthistory') && $this->state->get('params')->get('save_history', 0) && $canDo->get('core.edit')) {
+                $toolbar->versions('com_virtualdomains.virtualdomain', $this->item->id);
+            }
+        }
+    }
 }
