@@ -5,19 +5,4 @@
             COM_VIRTUALDOMAINS_MENU_VDLANGUAGE_DESC
         </message>
     </layout>
-
-    <fields name="params">
-        <fieldset name="basic">
-
-            <field
-                name="lang_tag"
-                type="contentlanguage"
-                label="COM_VIRTUALDOMAINS_FIELD_VDLANGUAGE_LANGUAGE_LABEL"
-                description="COM_VIRTUALDOMAINS_FIELD_VDLANGUAGE_LANGUAGE_DESC"
-                required="true"
-                default="en-NZ"
-            />
-
-        </fieldset>
-    </fields>
 </metadata>
