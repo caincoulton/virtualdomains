@@ -60,7 +60,6 @@
 	</fieldset>
 
 	<fieldset name="details_sidebar">
-
 		<field
 			name="state"
 			type="list"
@@ -72,22 +71,6 @@
 			<option value="1">JPUBLISHED</option>
 			<option value="0">JUNPUBLISHED</option>
 		</field>
-
-		<fields name="params">
-			<field 
-				name="language"
-				type="language"
-				default=""
-				client="Site"
-				label="Language"
-				description="Language_Desc"
-			>
-				<option value="">
-					All
-				</option>
-			</field>
-		</fields>
-
 	</fieldset>
 
 

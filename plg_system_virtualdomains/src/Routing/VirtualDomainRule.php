@@ -38,7 +38,8 @@ class VirtualDomainRule
 
         $result = VirtualDomainsHelper::getMenuItemByVisibleSegmentsPrefix(
             (int) $domain->vdroot_menuid,
-            $segments
+            $segments,
+            Factory::getLanguage()->getTag()
         );
 
         // If item isn't found in VD Root tree, search in VD Global descendants
@@ -50,7 +51,8 @@ class VirtualDomainRule
             ) {
                 $result = VirtualDomainsHelper::getMenuItemByVisibleSegmentsPrefix(
                     (int) $globalRoot->id,
-                    $segments
+                    $segments,
+                    Factory::getLanguage()->getTag()
                 );
 
                 if ($result) {

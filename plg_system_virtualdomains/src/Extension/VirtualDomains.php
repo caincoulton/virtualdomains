@@ -7,6 +7,7 @@ defined('_JEXEC') or die;
 use Janguo\Component\VirtualDomains\Administrator\Helper\VirtualDomainsHelper;
 use Joomla\CMS\Application\SiteApplication;
 use Joomla\CMS\Factory;
+use Joomla\CMS\Language\LanguageHelper;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Router\SiteRouter;
 use Joomla\Event\SubscriberInterface;
@@ -48,19 +49,7 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
             return;
         }
 
-        $router = Factory::getContainer()->get(SiteRouter::class);
-        
-
-        $rule = new VirtualDomainRule();
-
-        $router->attachParseRule(
-            [$rule, 'parse'],
-            SiteRouter::PROCESS_BEFORE
-        );
-
-        $router->attachBuildRule(
-            [$rule, 'build']
-        );
+        $this->registerRouting();
 
         // Store runtime data
         Runtime::setDomain($domain);
@@ -68,27 +57,8 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
         // Apply template override
         $this->applyTemplate($domain);
 
-        // Replace default menu item with domain home page
-        $menu = $app->getMenu();
-
-        if (!empty($domain->menuid)) {
-
-            $lang = Factory::getLanguage()->getTag();
-
-            $menu->setDefault(
-                (int) $domain->menuid,
-                $lang
-            );
-
-            $menu->setDefault(
-                (int) $domain->menuid,
-                '*'
-            );
-
-            $menu->setDefault(
-                (int) $domain->menuid
-            );
-        }
+        // Apply domain-specific homepage
+        $this->applyHomePage($domain);
 
         // Apply config overrides
         $this->applyConfiguration($domain);
@@ -220,5 +190,129 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
         ]);
 
         $app->close();
+    }
+
+    /**
+     * Determine the requested language before Joomla's routing process
+     * has completed.
+     *
+     * Virtual Domains must set the correct language-specific home menu
+     * item during onAfterInitialise(). At this point Joomla has not yet
+     * resolved the active site language, so Factory::getLanguage()->getTag()
+     * will still return the default site language.
+     *
+     * To support multilingual home pages, we inspect the first URL segment
+     * and match it against Joomla's configured SEF language codes.
+     *
+     * Examples:
+     *
+     *   /              => Default language
+     *   /mi/           => mi-NZ
+     *   /mi/about      => mi-NZ
+     *   /de/contact    => de-DE
+     *
+     * If no language prefix is present, the supplied default language
+     * is returned.
+     *
+     * @param object $domain
+     *
+     * @return string
+     */
+    protected function getRequestedLanguageTag(
+        object $domain
+    ): string
+    {
+        $domainParams = json_decode(
+            $domain->params ?? '{}'
+        );
+
+        $defaultLanguage = trim(
+            (string) ($domainParams->language ?? '')
+        );
+
+        if ($defaultLanguage === '') {
+            $defaultLanguage = Factory::getLanguage()->getTag();
+        }
+
+        $path = trim(
+            parse_url(
+                $_SERVER['REQUEST_URI'] ?? '/',
+                PHP_URL_PATH
+            ),
+            '/'
+        );
+
+        $segments = explode('/', $path);
+
+        $prefix = $segments[0] ?? '';
+
+        if ($prefix === '') {
+            return $defaultLanguage;
+        }
+
+        foreach (
+            LanguageHelper::getLanguages('lang_code')
+            as $language
+        ) {
+            if ($language->sef === $prefix) {
+                return $language->lang_code;
+            }
+        }
+
+        return $defaultLanguage;
+    }
+
+    /**
+     * Set the default homepage for the current request.
+     *
+     * Virtual Domains overrides Joomla's default homepage resolution
+     * so that each domain can provide its own home page. For multilingual
+     * sites, the appropriate language-specific home page is selected.
+     *
+     * @param object $domain
+     *
+     * @return void
+     */
+    protected function applyHomePage(object $domain): void
+    {
+        /** @var SiteApplication */
+        $app = Factory::getApplication();
+
+        $menu = $app->getMenu();
+
+        $lang = $this->getRequestedLanguageTag(
+            $domain
+        );
+
+        $home = VirtualDomainsHelper::getLanguageHomeMenuItem(
+            (int) $domain->menuid,
+            $lang
+        );
+
+        if ($home) {
+            $menu->setDefault(
+                (int) $home->id,
+                $lang
+            );
+        }
+    }
+
+    /**
+     * 
+     */
+    protected function registerRouting(): void
+    {
+        $router = Factory::getContainer()->get(SiteRouter::class);
+        
+        $rule = new VirtualDomainRule();
+
+        $router->attachParseRule(
+            [$rule, 'parse'],
+            SiteRouter::PROCESS_BEFORE
+        );
+
+        $router->attachBuildRule(
+            [$rule, 'build']
+        );
     }
 }

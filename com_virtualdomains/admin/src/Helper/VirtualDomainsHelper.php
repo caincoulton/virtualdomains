@@ -40,10 +40,10 @@ abstract class VirtualDomainsHelper
      */
     public static function isVirtualDomainRoot(object $item): bool
     {
-        return (
-            $item->type === 'component'
-            && str_contains((string) $item->link, 'view=vdroot')
-        );
+		return self::isMenuItemType(
+			$item,
+			'vdroot'
+		);
     }
 
     /**
@@ -51,10 +51,10 @@ abstract class VirtualDomainsHelper
      */
     public static function isVirtualMenuContainer(object $item): bool
     {
-        return (
-            $item->type === 'component'
-            && str_contains((string) $item->link, 'view=vdcontainer')
-        );
+		return self::isMenuItemType(
+			$item,
+			'vdcontainer'
+		);
     }
 
 	/**
@@ -62,9 +62,9 @@ abstract class VirtualDomainsHelper
 	 */
 	public static function isVirtualGlobal(object $item): bool
 	{
-		return (
-			$item->type === 'component'
-			&& str_contains((string) $item->link, 'view=vdglobal')
+		return self::isMenuItemType(
+			$item,
+			'vdglobal'
 		);
 	}
 
@@ -182,15 +182,7 @@ abstract class VirtualDomainsHelper
 						return false;
 					}
 
-					if (self::isVirtualDomainRoot($item)) {
-						return false;
-					}
-
-					if (self::isVirtualMenuContainer($item)) {
-						return false;
-					}
-
-					if (self::isVirtualGlobal($item)) {
+					if (self::isInfrastructureNode($item)) {
 						return false;
 					}
 
@@ -203,7 +195,7 @@ abstract class VirtualDomainsHelper
 	/**
 	 * Build visible route from menu ancestry.
 	 */
-	public static function getVisibleRoute(int $menuId): string
+	public static function getVisibleRoute(int $menuId, ?string $languageTag = null): string
 	{
 		$segments = [];
 
@@ -223,7 +215,7 @@ abstract class VirtualDomainsHelper
 	/**
 	 * Get visible route segments from menu ancestry.
 	 */
-	public static function getVisibleSegments(int $menuId): array
+	public static function getVisibleSegments(int $menuId, ?string $languageTag = null): array
     {
 		if (isset(self::$visibleSegmentsCache[$menuId])) {
 			return self::$visibleSegmentsCache[$menuId];
@@ -244,29 +236,44 @@ abstract class VirtualDomainsHelper
 	 */
 	public static function getMenuItemByVisibleSegments(
 		int $rootId,
-		array $segments
+		array $segments,
+		?string $languageTag = null
 	): ?object
 	{
 		$path = implode('/', $segments);
 
-		return self::getRouteIndex($rootId)[$path]
-			?? null;
+		return self::getRouteIndex(
+			$rootId,
+			$languageTag
+		)[$path] ?? null;
 	}
 
 	/**
 	 * 
 	 */
 	public static function getRouteIndex(
-		int $rootId
+		int $rootId,
+		?string $languageTag = null
 	): array
 	{
-		if (isset(self::$routeIndex[$rootId])) {
-			return self::$routeIndex[$rootId];
+		$key = $rootId . ':' . ($languageTag ?? '*');
+
+		if (isset(self::$routeIndex[$key])) {
+			return self::$routeIndex[$key];
 		}
 
 		$index = [];
 
 		foreach (self::getDescendants($rootId, true) as $item) {
+			if (
+				$languageTag
+				&& !self::belongsToLanguage(
+					$item->id,
+					$languageTag
+				)
+			) {
+				continue;
+			}
 
 			$path = implode(
 				'/',
@@ -280,7 +287,7 @@ abstract class VirtualDomainsHelper
 			}
 		}
 
-		return self::$routeIndex[$rootId] = $index;
+		return self::$routeIndex[$key] = $index;
 	}
 
 	/**
@@ -344,7 +351,8 @@ abstract class VirtualDomainsHelper
 	 */
 	public static function getMenuItemByVisibleSegmentsPrefix(
 		int $rootId,
-		array $segments
+		array $segments,
+		?string $languageTag = null
 	): array|null
 	{
 		for (
@@ -360,7 +368,8 @@ abstract class VirtualDomainsHelper
 
 			$item = self::getMenuItemByVisibleSegments(
 				$rootId,
-				$candidate
+				$candidate,
+				$languageTag
 			);
 
 			if ($item) {
@@ -375,5 +384,160 @@ abstract class VirtualDomainsHelper
 		}
 
 		return null;
+	}
+
+	/**
+	 * Find the Virtual Language container for a menu item.
+	 *
+	 * @param int $menuId
+	 *
+	 * @return object|null
+	 */
+	public static function findVirtualLanguage(int $menuId): ?object
+	{
+		foreach (self::getPathToRoot($menuId) as $item) {
+			if (self::isVirtualLanguage($item)) {
+				return $item;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Get the language represented by a Virtual Language node.
+	 *
+	 * @param int $menuId
+	 *
+	 * @return string|null
+	 */
+	public static function getVirtualLanguageTag(int $menuId): ?string
+	{
+		$language = self::findVirtualLanguage($menuId);
+
+		if (!$language) {
+			return null;
+		}
+
+		return $language->language ?: null;
+	}
+
+	/**
+	 * Determine if a menu item belongs to the specified language tree.
+	 *
+	 * @param int $menuId
+	 * @param string $languageTag
+	 *
+	 * @return bool
+	 */
+	public static function belongsToLanguage(
+		int $menuId,
+		string $languageTag
+	): bool
+	{
+		$itemLanguage = self::getVirtualLanguageTag($menuId);
+
+		if (!$itemLanguage) {
+			return true;
+		}
+
+		return $itemLanguage === $languageTag;
+	}
+
+	/**
+	 * Determine if a menu item is a Virtual Language container.
+	 *
+	 * @param object $item
+	 *
+	 * @return bool
+	 */
+	public static function isVirtualLanguage(object $item): bool
+	{
+		return self::isMenuItemType(
+			$item,
+			'vdlanguage'
+		);
+	}
+
+	/**
+	 * 
+	 */
+	protected static function isMenuItemType(
+		object $item,
+		string $view
+	): bool
+	{
+		parse_str(
+			parse_url($item->link, PHP_URL_QUERY),
+			$query
+		);
+
+		return ($query['view'] ?? '') === $view 
+			&& $item->type === 'component' 
+			&& ($query['option'] ?? '') === 'com_virtualdomains';
+	}
+
+	/**
+	 * Determine if a menu item is a Virtual Domains infrastructure node.
+	 *
+	 * @param object $item
+	 *
+	 * @return bool
+	 */
+	public static function isInfrastructureNode(object $item): bool
+	{
+		return
+			self::isVirtualDomainRoot($item)
+			|| self::isVirtualLanguage($item)
+			|| self::isVirtualMenuContainer($item)
+			|| self::isVirtualGlobal($item);
+	}
+
+	/**
+	 * Get the homepage menu item for the specified language.
+	 *
+	 * For multilingual sites, attempts to locate a language-specific
+	 * homepage underneath the configured Virtual Domain homepage.
+	 *
+	 * For single-language sites, or if no language-specific homepage
+	 * exists, the configured domain homepage is returned.
+	 *
+	 * @param int $homeMenuId
+	 * @param string $languageTag
+	 *
+	 * @return object|null
+	 */
+	public static function getLanguageHomeMenuItem(
+		int $homeMenuId,
+		string $languageTag
+	): ?object
+	{
+		$home = self::getMenuItem($homeMenuId);
+
+		if (!$home) {
+			return null;
+		}
+
+		// Exact language match
+		if ($home->language === $languageTag) {
+			return $home;
+		}
+
+		// Search Joomla language defaults
+		$menu = Factory::getApplication()->getMenu();
+
+		$languageHome = $menu->getDefault($languageTag);
+
+		if (
+			$languageHome
+			&& self::belongsToVirtualDomainRoot(
+				$languageHome->id,
+				self::findVirtualDomainRoot($homeMenuId)?->id ?? 0
+			)
+		) {
+			return $languageHome;
+		}
+
+		return $home;
 	}
 }
