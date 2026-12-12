@@ -8,12 +8,6 @@
         "projectPath": "./com_virtualdomains",
         "enabled": true
     },{
-        "name": "mod_vdlanguages",
-        "type": "module",
-        "client": "site",
-        "projectPath": "./mod_vdlanguages",
-        "enabled": true
-    },{
         "name": "virtualdomains",
         "type": "plugin",
         "category": "system",
@@ -36,7 +30,6 @@
         "name": "pkg_virtualdomains",
         "include": [
             "com_virtualdomains",
-            "mod_vdlanguages",
             "plg_system_virtualdomains"
         ],
 		"output": "./dist"

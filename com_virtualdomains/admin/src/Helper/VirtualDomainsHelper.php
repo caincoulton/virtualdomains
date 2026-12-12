@@ -540,4 +540,33 @@ abstract class VirtualDomainsHelper
 
 		return $home;
 	}
+
+	/**
+	 * Find a menu item by alias.
+	 *
+	 * @param string $alias
+	 *
+	 * @return object|null
+	 */
+	public static function getMenuItemByAlias(
+		string $alias
+	): ?object
+	{
+		static $cache = [];
+
+		if (isset($cache[$alias])) {
+			return $cache[$alias];
+		}
+
+		$db = Factory::getDbo();
+
+		$query = $db->getQuery(true)
+			->select('*')
+			->from('#__menu')
+			->where('alias = ' . $db->quote($alias));
+
+		$db->setQuery($query);
+
+		return $cache[$alias] = $db->loadObject();
+	}
 }

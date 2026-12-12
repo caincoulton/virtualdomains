@@ -89,73 +89,40 @@ class VirtualDomainRule
     }
 
     /**
-     * Build URL's without VD Root alias
+     * Build URLs without Virtual Domains infrastructure nodes.
      *
      * @param SiteRouter $router
      * @param Uri $uri
+     *
      * @return void
      */
     public function build(&$router, &$uri): void
     {
-        $domain = Runtime::getDomain();
-
-        if (!$domain) {
-            return;
-        }
-
-        $root = VirtualDomainsHelper::getMenuItem(
-            (int) $domain->vdroot_menuid
+        $segments = explode(
+            '/',
+            trim($uri->getPath(), '/')
         );
 
-        if (!$root) {
-            return;
-        }
+        $filtered = [];
 
-        $path = trim($uri->getPath(), '/');
+        foreach ($segments as $segment) {
 
-        $segments = explode('/', $path);
-
-        if (
-            count($segments) >= 3
-            && $segments[0] === 'index.php'
-        ) {
-            $infrastructureAliases = [];
-
-            $domain = Runtime::getDomain();
-
-            if ($domain) {
-                $root = VirtualDomainsHelper::getMenuItem(
-                    (int) $domain->vdroot_menuid
-                );
-
-                if ($root) {
-                    $infrastructureAliases[] = $root->alias;
-                }
-            }
-
-            foreach (
-                VirtualDomainsHelper::getVirtualGlobalRoots()
-                as $globalRoot
-            ) {
-                $infrastructureAliases[] = $globalRoot->alias;
-            }
+            $item = VirtualDomainsHelper::getMenuItemByAlias(
+                $segment
+            );
 
             if (
-                in_array(
-                    $segments[1],
-                    $infrastructureAliases,
-                    true
-                )
+                $item
+                && VirtualDomainsHelper::isInfrastructureNode($item)
             ) {
-                unset($segments[1]);
-
-                $uri->setPath(
-                    implode(
-                        '/',
-                        array_values($segments)
-                    )
-                );
+                continue;
             }
+
+            $filtered[] = $segment;
         }
+
+        $uri->setPath(
+            implode('/', $filtered)
+        );
     }
 }
