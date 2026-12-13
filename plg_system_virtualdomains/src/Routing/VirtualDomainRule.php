@@ -68,11 +68,13 @@ class VirtualDomainRule
         $item = $result['item'];
         $remaining = $result['remaining'];
 
-        $uri->setPath('');
+        // Restore original path for Joomla to continue parsing
+        // $uri->setPath('');
+        $uri->setPath(
+            $item->path .'/' . implode('/', $remaining)
+        );
 
         $uri->setVar('Itemid', (int) $item->id);
-        /** @var SiteApplication */
-        $app = Factory::getApplication();
 
         if (!empty($item->link))
         {
