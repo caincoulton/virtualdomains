@@ -24,20 +24,34 @@
 		/>
 
 		<field
-			name="vdroot_menuid"
-			type="vdroot"
+			name="language_roots"
+			type="subform"
+            label="COM_VIRTUALDOMAINS_FIELD_LANGUAGE_ROOTS_LABEL"
+            description="COM_VIRTUALDOMAINS_FIELD_LANGUAGE_ROOTS_DESC"
+            multiple="true"
+			buttons="add,remove"
 			required="true"
-			label="COM_VIRTUALDOMAINS_FIELD_VDROOT_MENU_ID_LABEL"
-			description="COM_VIRTUALDOMAINS_FIELD_VDROOT_MENU_ID_DESC"
-		/>
+		>
+			<form>
 
-		<field
-			name="menuid"
-			type="vdmenuitem"
-			required="true"
-			label="COM_VIRTUALDOMAINS_FIELD_MENU_ID_LABEL"
-			description="COM_VIRTUALDOMAINS_FIELD_MENU_ID_DESC"
-		/>
+				<field
+					name="vdroot_menuid"
+					type="vdroot"
+					label="COM_VIRTUALDOMAINS_FIELD_VDROOT_MENU_ID_LABEL"
+					description="COM_VIRTUALDOMAINS_FIELD_VDROOT_MENU_ID_DESC"
+					required="true"
+				/>
+
+				<field
+					name="home_menuid"
+					type="vdmenuitem"
+					label="COM_VIRTUALDOMAINS_FIELD_MENU_ID_LABEL"
+					description="COM_VIRTUALDOMAINS_FIELD_MENU_ID_DESC"
+					required="true"
+				/>
+
+			</form>
+		</field>
 
 		<field
 			name="template"

@@ -74,13 +74,11 @@ final class VirtualDomainsService
      */
     public function getCurrentRoot(): ?object
     {
-        if (!$this->currentDomain) {
-            return null;
-        }
+        $definition = $this->getCurrentLanguageRoot();
 
-        return MenuRepository::getMenuItem(
-            (int) $this->currentDomain->vdroot_menuid
-        );
+        return $definition
+            ? MenuRepository::getMenuItem((int) $definition->vdroot_menuid)
+            : null;
     }
 
     /**
@@ -88,17 +86,11 @@ final class VirtualDomainsService
      */
     public function getCurrentHome(): ?object
     {
-        if (!$this->currentDomain) {
-            return null;
-        }
+        $definition = $this->getCurrentLanguageRoot();
 
-        $lang = Factory::getLanguage()
-            ->getTag();
-
-        return HomePageService::getLanguageHomeMenuItem(
-            (int) $this->currentDomain->menuid,
-            $lang
-        );
+        return $definition
+            ? MenuRepository::getMenuItem((int) $definition->home_menuid)
+            : null;
     }
 
     /**
@@ -155,10 +147,21 @@ final class VirtualDomainsService
             return false;
         }
 
-        return MenuTreeService::belongsToVirtualDomainRoot(
-            $menuId,
-            (int) $this->currentDomain->vdroot_menuid
-        );
+        foreach (
+            $this->getCurrentLanguageRoots()
+            as $root
+        ) {
+            if (
+                MenuTreeService::belongsToVirtualDomainRoot(
+                    $menuId,
+                    $root->vdroot_menuid
+                )
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -197,5 +200,95 @@ final class VirtualDomainsService
     ): bool {
         return $this->belongsToCurrentDomain($menuId)
             || $this->belongsToVirtualGlobal($menuId);
+    }
+
+    /**
+     * Get all configured Virtual Domain Roots for the current domain.
+     *
+     * @return array
+     */
+    public function getCurrentLanguageRoots(): array
+    {
+        if (!$this->currentDomain) {
+            return [];
+        }
+
+        $roots = json_decode(
+            $this->currentDomain->language_roots ?? '{}'
+        );
+
+        return (array) $roots;
+    }
+
+    /**
+     * Get the current language root for the active language.
+     *
+     * @return object|null
+     */
+    public function getCurrentLanguageRoot(): ?object
+    {
+        return $this->getLanguageRoot(Factory::getLanguage()->getTag());
+    }
+
+    /**
+     * Get the language root for an explicit language tag.
+     */
+    public function getLanguageRoot(string $language): ?object
+    {
+        $roots    = [];
+        $fallback = null;
+
+        foreach ($this->getCurrentLanguageRoots() as $root) {
+            if (empty($root->vdroot_menuid) || empty($root->home_menuid)) {
+                continue;
+            }
+
+            $roots[]  = $root;
+            $rootItem = MenuRepository::getMenuItem((int) $root->vdroot_menuid);
+
+            if (!$rootItem) {
+                continue;
+            }
+
+            if ($rootItem->language === $language) {
+                return $root;
+            }
+
+            if ($fallback === null && in_array($rootItem->language, ['*', '', null], true)) {
+                $fallback = $root;
+            }
+        }
+
+        // Single-language domains: the only root serves every language
+        return $fallback ?? (count($roots) === 1 ? $roots[0] : null);
+    }
+
+    /**
+     * Determine whether the current domain
+     * has a valid site structure configuration.
+     */
+    public function hasSiteStructure(): bool
+    {
+        if (!$this->currentDomain) {
+            return false;
+        }
+
+        $roots = json_decode(
+            $this->currentDomain->language_roots ?? '{}'
+        );
+
+        foreach ($roots as $item) {
+
+            if (
+                empty($item->vdroot_menuid)
+                || empty($item->home_menuid)
+            ) {
+                continue;
+            }
+
+            return true;
+        }
+
+        return false;
     }
 }

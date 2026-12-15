@@ -4,7 +4,6 @@ namespace Joomla\Plugin\System\VirtualDomains\Extension;
 
 defined('_JEXEC') or die;
 
-use Janguo\Component\VirtualDomains\Administrator\Helper\VirtualDomainsHelper;
 use Joomla\CMS\Application\SiteApplication;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\LanguageHelper;
@@ -13,6 +12,7 @@ use Joomla\CMS\Router\SiteRouter;
 use Joomla\Event\SubscriberInterface;
 use Joomla\Plugin\System\VirtualDomains\Routing\VirtualDomainRule;
 use VirtualDomains\Internal\Core\HomePageService;
+use VirtualDomains\Internal\Menu\MenuRepository;
 use VirtualDomains\Service\VirtualDomainsService;
 
 final class VirtualDomains extends CMSPlugin implements SubscriberInterface
@@ -103,7 +103,7 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
         }
 
         // Domain config sanity check
-        if (empty($domain->vdroot_menuid) || empty($domain->menuid)) {
+        if (!$this->virtualDomains->hasSiteStructure()) {
             throw new \RuntimeException('Virtual Domain configuration is incomplete', 500);
         }
 
@@ -306,20 +306,23 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
 
         $menu = $app->getMenu();
 
-        $lang = $this->getRequestedLanguageTag(
-            $domain
+        foreach ($this->virtualDomains->getCurrentLanguageRoots() as $root) {
+            $rootItem = MenuRepository::getMenuItem((int) $root->vdroot_menuid);
+            $home     = MenuRepository::getMenuItem((int) $root->home_menuid);
+
+            if (!$rootItem || !$home || !$rootItem->language || $rootItem->language === '*') {
+                continue;
+            }
+
+            $menu->setDefault((int) $home->id, $rootItem->language);
+        }
+
+        $requested = $this->virtualDomains->getLanguageRoot(
+            $this->getRequestedLanguageTag($domain)
         );
 
-        $home = HomePageService::getLanguageHomeMenuItem(
-            (int) $domain->menuid,
-            $lang
-        );
-
-        if ($home) {
-            $menu->setDefault(
-                (int) $home->id,
-                $lang
-            );
+        if ($requested) {
+            $menu->setDefault((int) $requested->home_menuid, '*');
         }
     }
 

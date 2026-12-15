@@ -37,7 +37,7 @@ final class HomePageService
 		}
 
 		// Exact language match
-		if ($home->language === $languageTag) {
+		if (in_array($home->language, [$languageTag, '*', '', null], true)) {
 			return $home;
 		}
 

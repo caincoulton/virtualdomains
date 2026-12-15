@@ -2,14 +2,11 @@
 
 namespace Joomla\Plugin\System\VirtualDomains\Routing;
 
-use Janguo\Component\VirtualDomains\Administrator\Helper\VirtualDomainsHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Router\SiteRouter;
 use Joomla\CMS\Uri\Uri;
-use Joomla\Plugin\System\VirtualDomains\Internal\Runtime;
 use VirtualDomains\Internal\Menu\MenuClassifier;
 use VirtualDomains\Internal\Menu\MenuRepository;
-use VirtualDomains\Internal\Menu\MenuTreeService;
 use VirtualDomains\Internal\Routing\RouteService;
 use VirtualDomains\Service\VirtualDomainsService;
 
@@ -37,10 +34,15 @@ class VirtualDomainRule
 
         $segments = explode('/', $path);
 
+        $currentRoot = $vd->getCurrentLanguageRoot();
+
+        if (!$currentRoot) {
+            return;
+        }
+
         $result = RouteService::getMenuItemByVisibleSegmentsPrefix(
-            (int) $domain->vdroot_menuid,
-            $segments,
-            Factory::getLanguage()->getTag()
+            (int) $currentRoot->vdroot_menuid,
+            $segments
         );
 
         // If item isn't found in VD Root tree, search in VD Global descendants
@@ -124,8 +126,14 @@ class VirtualDomainRule
             $filtered[] = $segment;
         }
 
-        $uri->setPath(
-            implode('/', $filtered)
-        );
+        $path = implode('/', $filtered);
+
+        // Keep the trailing slash added by the language filter (e.g. "mi/"),
+        // otherwise buildFormat() treats it as a page and appends ".html".
+        if ($path !== '' && str_ends_with($uri->getPath(), '/')) {
+            $path .= '/';
+        }
+
+        $uri->setPath($path);
     }
 }

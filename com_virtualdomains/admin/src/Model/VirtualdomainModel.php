@@ -89,6 +89,10 @@ class VirtualDomainModel extends AdminModel {
 			$table->custom_config = json_encode($table->custom_config);
 		}
 
+		if(is_array($table->language_roots)){
+			$table->language_roots = json_encode($table->language_roots);
+		}
+
 		// Get template name based on given template style id
 		if (!empty($table->template_style_id))
 		{

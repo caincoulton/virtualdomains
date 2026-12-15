@@ -86,36 +86,85 @@ $wa->useScript('keepalive')
 </form>
 
 <script>
-document.addEventListener('DOMContentLoaded', () => {
+async function loadMenuItems(rootField) {
 
-    const rootField = document.getElementById('jform_vdroot_menuid');
-    const menuField = document.getElementById('jform_menuid');
+    const rootId = rootField.value;
 
-    async function loadMenuItems() {
+    const row = rootField.closest(
+        '.subform-repeatable-group'
+    );
 
-        const rootId = rootField.value;
+    if (!row) {
+        return;
+    }
 
-        menuField.innerHTML = '';
+    const homeField = row.querySelector(
+        '[name$="[home_menuid]"]'
+    );
 
-        if (!rootId) {
+    if (!homeField) {
+        return;
+    }
+
+    const currentValue = homeField.value;
+
+    homeField.innerHTML = '';
+
+    if (!rootId) {
+        return;
+    }
+
+    const response = await fetch(
+        `index.php?option=com_virtualdomains&task=ajax.menuitems&root_id=${rootId}`
+    );
+
+    const items = await response.json();
+
+    for (const item of items) {
+
+        const option = new Option(
+            item.text,
+            item.value
+        );
+
+        if (item.value == currentValue) {
+            option.selected = true;
+        }
+
+        homeField.appendChild(option);
+    }
+}
+
+document.addEventListener(
+    'change',
+    async (event) => {
+
+        const rootField = event.target;
+
+        if (
+            !rootField.name.endsWith(
+                '[vdroot_menuid]'
+            )
+        ) {
             return;
         }
 
-        const response = await fetch(
-            `index.php?option=com_virtualdomains&task=ajax.menuitems&root_id=${rootId}`
-        );
+        await loadMenuItems(rootField);
+    }
+);
 
-        const items = await response.json();
+document.addEventListener(
+    'DOMContentLoaded',
+    async () => {
 
-        for (const item of items) {
-            menuField.appendChild(
-                new Option(item.text, item.value)
+        const rootFields =
+            document.querySelectorAll(
+                '[name$="[vdroot_menuid]"]'
             );
+
+        for (const field of rootFields) {
+            await loadMenuItems(field);
         }
     }
-
-    rootField.addEventListener('change', loadMenuItems);
-
-    loadMenuItems();
-});
+);
 </script>

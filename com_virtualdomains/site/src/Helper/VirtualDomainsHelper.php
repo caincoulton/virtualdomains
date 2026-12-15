@@ -8,8 +8,8 @@ use Janguo\Component\VirtualDomains\Site\Model\VirtualDomainModel;
 use Joomla\CMS\Application\SiteApplication;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Router\Route;
-use Joomla\Plugin\System\VirtualDomains\Service\Runtime;
 use stdClass;
+use VirtualDomains\Service\VirtualDomainsService;
 
 abstract class VirtualDomainsHelper
 {
@@ -56,7 +56,7 @@ abstract class VirtualDomainsHelper
         /** @var SiteApplication */
         $app = Factory::getApplication();
         $menu = $app->getMenu('site');
-        $homeMenuItem = $menu->getItem($vd->menuid);
+        $homeMenuItem = $menu->getItem($vd->home_menuid);
         $menuType = $homeMenuItem->menutype;
         return $menu->getItems(array('menutype'), array($menuType));
     }
@@ -67,7 +67,8 @@ abstract class VirtualDomainsHelper
      * @return Object
      */
     public static function getTemplateCustomConfig() {
-        $domain = Runtime::getDomain();
+        $vd = VirtualDomainsService::getInstance();
+        $domain = $vd->getCurrentDomain();
 
         $config = new stdClass();
 
