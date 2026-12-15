@@ -9,6 +9,11 @@
         "enabled": true
     },{
         "name": "virtualdomains",
+        "type": "library",
+        "projectPath": "./lib_virtualdomains",
+        "enabled": true
+    },{
+        "name": "virtualdomains",
         "type": "plugin",
         "category": "system",
         "projectPath": "./plg_system_virtualdomains",
@@ -30,6 +35,7 @@
         "name": "pkg_virtualdomains",
         "include": [
             "com_virtualdomains",
+			"lib_virtualdomains",
             "plg_system_virtualdomains"
         ],
 		"output": "./dist"

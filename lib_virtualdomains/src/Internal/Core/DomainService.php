@@ -1,12 +1,12 @@
 <?php
 
-namespace Joomla\Plugin\System\VirtualDomains\Service;
-
-defined('_JEXEC') or die;
+namespace VirtualDomains\Internal\Core;
 
 use Joomla\CMS\Factory;
 
-class DomainService
+defined('_JEXEC') or die;
+
+final class DomainService
 {
     public function findByHost(string $host): ?object
     {

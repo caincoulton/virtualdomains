@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<extension type="library" method="upgrade">
+
+    <name>Virtual Domains</name>
+    <author>Cain Coulton</author>
+    <version>1.0.0</version>
+    <creationDate>2026</creationDate>
+
+    <description>
+        Virtual Domains Shared Library
+    </description>
+
+    <namespace path="src">VirtualDomains</namespace>
+
+    <libraryname>virtualdomains</libraryname>
+
+    <files>
+        <folder>services</folder>
+        <folder>src</folder>
+    </files>
+
+</extension>

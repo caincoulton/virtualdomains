@@ -3,11 +3,15 @@
 namespace Joomla\Plugin\System\VirtualDomains\Routing;
 
 use Janguo\Component\VirtualDomains\Administrator\Helper\VirtualDomainsHelper;
-use Joomla\CMS\Application\SiteApplication;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Router\SiteRouter;
 use Joomla\CMS\Uri\Uri;
-use Joomla\Plugin\System\VirtualDomains\Service\Runtime;
+use Joomla\Plugin\System\VirtualDomains\Internal\Runtime;
+use VirtualDomains\Internal\Menu\MenuClassifier;
+use VirtualDomains\Internal\Menu\MenuRepository;
+use VirtualDomains\Internal\Menu\MenuTreeService;
+use VirtualDomains\Internal\Routing\RouteService;
+use VirtualDomains\Service\VirtualDomainsService;
 
 class VirtualDomainRule
 {
@@ -20,11 +24,8 @@ class VirtualDomainRule
      */
     public function parse(&$router, &$uri): void
     {
-        $domain = Runtime::getDomain();
-
-        if (!$domain) {
-            return;
-        }
+        $vd = VirtualDomainsService::getInstance();
+        $domain = $vd->getCurrentDomainOrFail();
 
         $path = trim($uri->getPath(), '/');
 
@@ -36,7 +37,7 @@ class VirtualDomainRule
 
         $segments = explode('/', $path);
 
-        $result = VirtualDomainsHelper::getMenuItemByVisibleSegmentsPrefix(
+        $result = RouteService::getMenuItemByVisibleSegmentsPrefix(
             (int) $domain->vdroot_menuid,
             $segments,
             Factory::getLanguage()->getTag()
@@ -46,10 +47,10 @@ class VirtualDomainRule
         if (!$result) {
 
             foreach (
-                VirtualDomainsHelper::getVirtualGlobalRoots()
+                MenuRepository::getVirtualGlobalRoots()
                 as $globalRoot
             ) {
-                $result = VirtualDomainsHelper::getMenuItemByVisibleSegmentsPrefix(
+                $result = RouteService::getMenuItemByVisibleSegmentsPrefix(
                     (int) $globalRoot->id,
                     $segments,
                     Factory::getLanguage()->getTag()
@@ -109,13 +110,13 @@ class VirtualDomainRule
 
         foreach ($segments as $segment) {
 
-            $item = VirtualDomainsHelper::getMenuItemByAlias(
+            $item = MenuRepository::getMenuItemByAlias(
                 $segment
             );
 
             if (
                 $item
-                && VirtualDomainsHelper::isInfrastructureNode($item)
+                && MenuClassifier::isInfrastructureNode($item)
             ) {
                 continue;
             }

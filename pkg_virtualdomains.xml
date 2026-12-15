@@ -2,7 +2,7 @@
 <extension type="package" method="upgrade">
     <name>Virtual Domains</name>
     <packagename>virtualdomains</packagename>
-    <version>6.0.0</version>
+    <version>6.1.0</version>
     <creationDate>February 2022</creationDate>
     <url>https://github.com/caincoulton/virtualdomains</url>
     <copyright>Copyright (C) 2008 Open Source Matters. All rights reserved.</copyright>
@@ -10,18 +10,12 @@
     <author>Michael Liebler, Cain Coulton</author>
     <authorEmail>michael-liebler@janguo.de, cain@coultoncreation.com</authorEmail>
     <authorUrl>https://github.com/caincoulton/virtualdomains</authorUrl>
-    <description>
-        <![CDATA[
-          <h1>Virtual Domains</h1>
-          <p class="lead">Multi Domain Support for Joomla.</p>
-          <p>
-            For multi-language sites it is required the <i>Language Switcher | Virtual Domains</i> module instead of the default Joomla! <i>Language Switcher</i> module.</p>
-        ]]>
-    </description>
+    <description>Multi Domain Support for Joomla</description>
     
     <files>
-        <file type="plugin" id="virtualdomains" group="system">plg_system_virtualdomains.zip</file>
         <file type="component" id="com_virtualdomains">com_virtualdomains.zip</file>
+        <file type="library"  id="lib_virtualdomains">lib_virtualdomains.zip</file>
+        <file type="plugin" id="virtualdomains" group="system">plg_system_virtualdomains.zip</file>
     </files>
     
     <updateservers>

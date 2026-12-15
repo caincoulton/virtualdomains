@@ -12,13 +12,17 @@ use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Router\SiteRouter;
 use Joomla\Event\SubscriberInterface;
 use Joomla\Plugin\System\VirtualDomains\Routing\VirtualDomainRule;
-use Joomla\Plugin\System\VirtualDomains\Service\DomainService;
-use Joomla\Plugin\System\VirtualDomains\Service\Runtime;
+use VirtualDomains\Internal\Core\HomePageService;
+use VirtualDomains\Service\VirtualDomainsService;
 
 final class VirtualDomains extends CMSPlugin implements SubscriberInterface
 {
+    protected VirtualDomainsService $virtualDomains;
+
     /**
-     * 
+     * Get the subscribed events for this plugin.
+     *
+     * @return array The events this plugin subscribes to.
      */
     public static function getSubscribedEvents(): array
     {
@@ -29,7 +33,21 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
     }
 
     /**
-     * 
+     * Set the VirtualDomainsService instance.
+     *
+     * @param VirtualDomainsService $service
+     * @return void
+     */
+    public function setVirtualDomainsService(
+        VirtualDomainsService $service
+    ): void {
+        $this->virtualDomains = $service;
+    }
+
+    /**
+     * Handle the initialisation of the plugin.
+     *
+     * @return void
      */
     public function onAfterInitialise(): void
     {
@@ -52,7 +70,7 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
         $this->registerRouting();
 
         // Store runtime data
-        Runtime::setDomain($domain);
+        $this->virtualDomains->setCurrentDomain($domain);
 
         // Apply template override
         $this->applyTemplate($domain);
@@ -65,7 +83,9 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
     }
 
     /**
-     * 
+     * Handle the routing after the application has routed.
+     *
+     * @return void
      */
     public function onAfterRoute(): void
     {
@@ -76,7 +96,7 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
             return;
         }
 
-        $domain = Runtime::getDomain();
+        $domain = $this->virtualDomains->getCurrentDomain();
 
         if (!$domain) {
             return;
@@ -94,14 +114,18 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
             return;
         }
 
-        if(!VirtualDomainsHelper::belongsToVirtualDomainRoot($active->id, $domain->vdroot_menuid)
-                && !VirtualDomainsHelper::belongsToVirtualGlobal($active->id)) {
+        // Store runtime data
+        if(!$this->virtualDomains->belongsToCurrentDomainOrGlobal($active->id)) {
             throw new \RuntimeException('Page not found', 404);
         }
     }
 
     /**
-     * 
+     * Apply the domain-specific configuration overrides.
+     *
+     * @param object $domain The domain object.
+     *
+     * @return void
      */
     protected function applyConfiguration(object $domain): void
     {
@@ -135,7 +159,11 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
     }
 
     /**
-     * 
+     * Apply the domain-specific template.
+     *
+     * @param object $domain The domain object.
+     *
+     * @return void
      */
     protected function applyTemplate(object $domain): void
     {
@@ -150,15 +178,13 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
     }
 
     /**
-     * 
+     * Load the domain object based on the current host.
+     *
+     * @return object|null The domain object if found, null otherwise.
      */
     protected function loadDomain(): ?object
     {
-        $host = $_SERVER['HTTP_HOST'] ?? '';
-
-        $service = new DomainService();
-
-        return $service->findByHost($host);
+        return $this->virtualDomains->findByHost($_SERVER['HTTP_HOST'] ?? '');
     }
 
     /**
@@ -284,7 +310,7 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
             $domain
         );
 
-        $home = VirtualDomainsHelper::getLanguageHomeMenuItem(
+        $home = HomePageService::getLanguageHomeMenuItem(
             (int) $domain->menuid,
             $lang
         );

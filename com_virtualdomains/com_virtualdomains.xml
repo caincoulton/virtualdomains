@@ -8,7 +8,7 @@
     <author>Michael Liebler, Cain Coulton</author>
     <authorEmail>michael-liebler@janguo.de, cain@coultoncreation.com</authorEmail>
     <authorUrl>https://github.com/caincoulton/virtualdomains</authorUrl>
-    <version>6.0.0</version>
+    <version>6.1.0</version>
     <description>Multi Domain Support for Joomla</description>
 
     <namespace path="src/">Janguo\Component\VirtualDomains</namespace>
