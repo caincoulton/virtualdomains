@@ -306,15 +306,24 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
 
         $menu = $app->getMenu();
 
+        $languageTags = array_keys(LanguageHelper::getLanguages('lang_code'));
+
         foreach ($this->virtualDomains->getCurrentLanguageRoots() as $root) {
             $rootItem = MenuRepository::getMenuItem((int) $root->vdroot_menuid);
             $home     = MenuRepository::getMenuItem((int) $root->home_menuid);
 
-            if (!$rootItem || !$home || !$rootItem->language || $rootItem->language === '*') {
+            if (!$rootItem || !$home) {
                 continue;
             }
 
-            $menu->setDefault((int) $home->id, $rootItem->language);
+            // A root for all languages is the home for every language
+            $tags = in_array($rootItem->language, ['*', '', null], true)
+                ? array_merge(['*'], $languageTags)
+                : [$rootItem->language];
+
+            foreach ($tags as $tag) {
+                $menu->setDefault((int) $home->id, $tag);
+            }
         }
 
         $requested = $this->virtualDomains->getLanguageRoot(

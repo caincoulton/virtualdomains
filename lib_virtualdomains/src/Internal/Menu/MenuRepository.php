@@ -11,6 +11,7 @@ final class MenuRepository
     protected static array $cache = [];
 
     protected static array $menuCache = [];
+    protected static array $pathCache = [];
     protected static array $aliasCache = [];
 
     /**
@@ -62,6 +63,28 @@ final class MenuRepository
 
 		return self::$aliasCache[$alias] = $db->loadObject();
 	}
+
+    /**
+     * Get a site menu item by its full menu path (unique per item).
+     */
+    public static function getMenuItemByPath(string $path): ?object
+    {
+        if (array_key_exists($path, self::$pathCache)) {
+            return self::$pathCache[$path];
+        }
+
+        $db = Factory::getDbo();
+
+        $query = $db->getQuery(true)
+            ->select('*')
+            ->from('#__menu')
+            ->where('client_id = 0')
+            ->where('path = ' . $db->quote($path));
+
+        $db->setQuery($query);
+
+        return self::$pathCache[$path] = $db->loadObject();
+    }
 
     /**
      * Get all descendants of a root.

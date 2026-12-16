@@ -3,6 +3,7 @@
 namespace Joomla\Plugin\System\VirtualDomains\Routing;
 
 use Joomla\CMS\Factory;
+use Joomla\CMS\Language\LanguageHelper;
 use Joomla\CMS\Router\SiteRouter;
 use Joomla\CMS\Uri\Uri;
 use VirtualDomains\Internal\Menu\MenuClassifier;
@@ -65,6 +66,12 @@ class VirtualDomainRule
         }
 
         if (!$result) {
+            // A raw Joomla path (including infrastructure aliases) must not
+            // duplicate the clean visible URL
+            if (Factory::getApplication()->getMenu()->getItems('route', $path, true)) {
+                throw new \RuntimeException('Page not found', 404);
+            }
+
             return;
         }
 
@@ -103,30 +110,40 @@ class VirtualDomainRule
      */
     public function build(&$router, &$uri): void
     {
+        $vd = VirtualDomainsService::getInstance();
+
         $segments = explode(
             '/',
             trim($uri->getPath(), '/')
         );
 
         $filtered = [];
+        $menuPath = [];
 
         foreach ($segments as $segment) {
 
-            $item = MenuRepository::getMenuItemByAlias(
-                $segment
-            );
+            // Entry point and language prefix are not part of Joomla menu paths
+            $isMenuSegment = $segment !== 'index.php'
+                && !isset(LanguageHelper::getLanguages('sef')[$segment]);
 
-            if (
-                $item
-                && MenuClassifier::isInfrastructureNode($item)
-            ) {
-                continue;
+            if ($isMenuSegment) {
+                $menuPath[] = $segment;
+
+                // Match the full menu path so unrelated items sharing an alias are never stripped
+                $item = MenuRepository::getMenuItemByPath(implode('/', $menuPath));
+
+                if (
+                    $item
+                    && MenuClassifier::isInfrastructureNode($item)
+                ) {
+                    continue;
+                }
             }
 
             $filtered[] = $segment;
         }
 
-        $path = implode('/', $filtered);
+        $path = self::collapseHomePath(implode('/', $filtered), $vd);
 
         // Keep the trailing slash added by the language filter (e.g. "mi/"),
         // otherwise buildFormat() treats it as a page and appends ".html".
@@ -135,5 +152,39 @@ class VirtualDomainRule
         }
 
         $uri->setPath($path);
+    }
+
+    /**
+     * A configured language home is always a clean root URL ("" or "mi/"),
+     * even when Joomla's home flag is not set on the menu item.
+     */
+    private static function collapseHomePath(string $path, VirtualDomainsService $vd): string
+    {
+        if ($path === '') {
+            return $path;
+        }
+
+        $entry    = str_starts_with($path, 'index.php/') ? 'index.php/' : '';
+        $prefixes = [$entry];
+
+        foreach (LanguageHelper::getLanguages('sef') as $sef => $language) {
+            $prefixes[] = $entry . $sef . '/';
+        }
+
+        foreach ($vd->getCurrentLanguageRoots() as $root) {
+            $home = implode('/', RouteService::getVisibleSegments((int) ($root->home_menuid ?? 0)));
+
+            if ($home === '') {
+                continue;
+            }
+
+            foreach ($prefixes as $prefix) {
+                if ($path === $prefix . $home) {
+                    return $prefix;
+                }
+            }
+        }
+
+        return $path;
     }
 }
