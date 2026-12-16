@@ -7,7 +7,7 @@ defined('_JEXEC') or die;
 use Joomla\CMS\Factory;
 use VirtualDomains\Contract\VirtualDomainsInterface;
 use VirtualDomains\Internal\Core\DomainService;
-use VirtualDomains\Internal\Core\HomePageService;
+use VirtualDomains\Internal\Menu\MenuClassifier;
 use VirtualDomains\Internal\Menu\MenuRepository;
 use VirtualDomains\Internal\Menu\MenuTreeService;
 use VirtualDomains\Internal\Routing\RouteService;
@@ -213,9 +213,84 @@ final class VirtualDomainsService
             return [];
         }
 
-        $roots = json_decode(
-            $this->currentDomain->language_roots ?? '{}'
-        );
+        return $this->getLanguageRoots($this->currentDomain);
+    }
+
+    /**
+     * Get and validate the configured roots and homepages for a domain.
+     *
+     * @throws \UnexpectedValueException if the configuration is invalid.
+     */
+    public function getLanguageRoots(object $domain): array
+    {
+        $configuration = $domain->language_roots ?? '';
+
+        if ($configuration === '') {
+            return [];
+        }
+
+        if (!is_string($configuration)) {
+            throw new \UnexpectedValueException('Virtual Domain language roots must be JSON.');
+        }
+
+        try {
+            $roots = json_decode($configuration, false, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $exception) {
+            throw new \UnexpectedValueException('Invalid Virtual Domain language roots JSON.', 0, $exception);
+        }
+
+        if (!is_array($roots) && !is_object($roots)) {
+            throw new \UnexpectedValueException('Virtual Domain language roots must be a collection.');
+        }
+
+        foreach ($roots as $root) {
+            if (
+                !is_object($root)
+                || !isset($root->vdroot_menuid, $root->home_menuid)
+                || (!is_string($root->vdroot_menuid) && !is_int($root->vdroot_menuid))
+                || (!is_string($root->home_menuid) && !is_int($root->home_menuid))
+                || !ctype_digit((string) $root->vdroot_menuid)
+                || !ctype_digit((string) $root->home_menuid)
+                || (int) $root->vdroot_menuid < 1
+                || (int) $root->home_menuid < 1
+            ) {
+                throw new \UnexpectedValueException('Each Virtual Domain root must specify valid root and homepage IDs.');
+            }
+
+            $rootItem = MenuRepository::getMenuItem((int) $root->vdroot_menuid);
+            $home = MenuRepository::getMenuItem((int) $root->home_menuid);
+
+            if (
+                !$rootItem || !$home
+                || (int) $rootItem->client_id !== 0 || (int) $home->client_id !== 0
+                || (int) $rootItem->published !== 1 || (int) $home->published !== 1
+                || $rootItem->type !== 'component'
+                || !is_string(parse_url($rootItem->link ?? '', PHP_URL_QUERY))
+                || !MenuClassifier::isVirtualDomainRoot($rootItem)
+                || (int) $home->id === (int) $rootItem->id
+                || (int) $home->lft <= (int) $rootItem->lft
+                || (int) $home->rgt >= (int) $rootItem->rgt
+            ) {
+                throw new \UnexpectedValueException('A Virtual Domain root or its homepage is missing or invalid.');
+            }
+
+            $homeRootId = 0;
+
+            foreach (array_reverse(MenuTreeService::getPathToRoot((int) $home->id)) as $ancestor) {
+                if (
+                    $ancestor->type === 'component'
+                    && is_string(parse_url($ancestor->link ?? '', PHP_URL_QUERY))
+                    && MenuClassifier::isVirtualDomainRoot($ancestor)
+                ) {
+                    $homeRootId = (int) $ancestor->id;
+                    break;
+                }
+            }
+
+            if ($homeRootId !== (int) $rootItem->id) {
+                throw new \UnexpectedValueException('A Virtual Domain homepage belongs to a different root.');
+            }
+        }
 
         return (array) $roots;
     }
@@ -239,16 +314,9 @@ final class VirtualDomainsService
         $fallback = null;
 
         foreach ($this->getCurrentLanguageRoots() as $root) {
-            if (empty($root->vdroot_menuid) || empty($root->home_menuid)) {
-                continue;
-            }
-
-            $roots[]  = $root;
             $rootItem = MenuRepository::getMenuItem((int) $root->vdroot_menuid);
 
-            if (!$rootItem) {
-                continue;
-            }
+            $roots[] = $root;
 
             if ($rootItem->language === $language) {
                 return $root;
@@ -273,22 +341,10 @@ final class VirtualDomainsService
             return false;
         }
 
-        $roots = json_decode(
-            $this->currentDomain->language_roots ?? '{}'
-        );
-
-        foreach ($roots as $item) {
-
-            if (
-                empty($item->vdroot_menuid)
-                || empty($item->home_menuid)
-            ) {
-                continue;
-            }
-
-            return true;
+        try {
+            return $this->getCurrentLanguageRoots() !== [];
+        } catch (\UnexpectedValueException $exception) {
+            return false;
         }
-
-        return false;
     }
 }

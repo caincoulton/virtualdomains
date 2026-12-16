@@ -40,7 +40,7 @@ class DomainsField extends ListField
     {
         $data = $this->getLayoutData();
 
-        $data['options'] = (array) $this->getOptions();
+        $options = (array) $this->getOptions();
 
         $domainsModel = new VirtualDomainsModel([
             'ignore_request' => true
@@ -53,7 +53,7 @@ class DomainsField extends ListField
             $options[] = HTMLHelper::_('select.option', $domain->id, $domain->domain);
         }
 
-        $data['options'] = array_merge((array) $this->getOptions(), $options);
+        $data['options'] = $options;
 
         return $this->getRenderer($this->layout)->render($data);
     }

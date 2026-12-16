@@ -67,10 +67,14 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
             return;
         }
 
-        $this->registerRouting();
-
         // Store runtime data
         $this->virtualDomains->setCurrentDomain($domain);
+
+        if (!$this->virtualDomains->hasSiteStructure()) {
+            throw new \RuntimeException('Virtual Domain configuration is incomplete or invalid', 500);
+        }
+
+        $this->registerRouting();
 
         // Apply template override
         $this->applyTemplate($domain);
@@ -167,14 +171,23 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
      */
     protected function applyTemplate(object $domain): void
     {
-        if (empty($domain->template)) {
-            return;
-        }
-
         /** @var SiteApplication */
         $app = Factory::getApplication();
 
-        $app->setTemplate($domain->template);
+        $styleId = (int) ($domain->template_style_id ?? 0);
+
+        if ($styleId > 0) {
+            $styles = $app->bootComponent('templates')->getMVCFactory()
+                ->createModel('Style', 'Administrator')->getSiteTemplates();
+
+            if (!isset($styles[$styleId])) {
+                throw new \RuntimeException('The Virtual Domain template style is unavailable.', 500);
+            }
+
+            $app->setTemplate($styles[$styleId]);
+        } elseif (!empty($domain->template)) {
+            $app->setTemplate($domain->template);
+        }
     }
 
     /**

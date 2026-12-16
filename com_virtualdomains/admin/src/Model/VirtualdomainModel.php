@@ -107,6 +107,10 @@ class VirtualDomainModel extends AdminModel {
 
 			$table->template = $db->loadResult();
 		}
+		else
+		{
+			$table->template = '';
+		}
 
 		parent::prepareTable($table);
 	}

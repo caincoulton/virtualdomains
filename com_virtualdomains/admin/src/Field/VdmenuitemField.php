@@ -16,7 +16,7 @@ class VdmenuitemField extends ListField
     {
         $options = parent::getOptions();
 
-        $rootId = (int) $this->form->getValue('menu_item');
+        $rootId = (int) $this->form->getValue('vdroot_menuid');
 
         if (!$rootId) {
             return $options;
@@ -55,7 +55,7 @@ class VdmenuitemField extends ListField
             ->from($db->quoteName('#__menu', 'm'))
             ->where('m.lft > ' . (int) $root->lft)
             ->where('m.rgt < ' . (int) $root->rgt)
-            ->where('m.state >= 0')
+            ->where('m.published >= 0')
             ->order('m.lft');
 
         $db->setQuery($query);

@@ -122,7 +122,9 @@ VD Root
 
 Defines the root boundary of a Virtual Domain.
 
-Every site has exactly one Virtual Domain Root.
+Each domain has one or more Virtual Domain Roots, configured with a home
+menu item for each root. The Joomla language on each root selects the
+corresponding tree; a single-language root may use "All" (`*`).
 
 Example:
 
@@ -142,37 +144,11 @@ Responsibilities:
 
 ---
 
-## Virtual Language Branch
+## Language-specific roots
 
-```text
-VD Language
-```
-
-Defines a language-specific content tree within a Virtual Domain.
-
-Example:
-
-```text
-VD Root
-├─ VD Language (en-NZ)
-│   ├─ Home
-│   ├─ About
-│   └─ News
-│
-└─ VD Language (mi-NZ)
-    ├─ Home
-    ├─ About
-    └─ News
-```
-
-Responsibilities:
-
-- Defines language boundaries
-- Organizes multilingual content
-- Integrates with Joomla Language Filter
-- Integrates with Joomla Associations
-
-Language prefixes such as:
+Multilingual domains use a separate VD Root and home for each language.
+The roots may be in different Joomla menus. Joomla's Language Filter and
+associations handle language switching and prefixes such as:
 
 ```text
 /mi/
@@ -263,9 +239,8 @@ The following:
 
 ```text
 VD Root
-└─ VD Language (en)
-   └─ About
-      └─ History
+└─ About
+   └─ History
 ```
 
 becomes:
@@ -277,7 +252,7 @@ becomes:
 not:
 
 ```text
-/root/en/about/history.html
+/root/about/history.html
 ```
 
 Likewise:
@@ -318,16 +293,15 @@ VD Root
 ## Multilingual Site
 
 ```text
-VD Root
-├─ VD Language (en)
-│   ├─ Home
-│   ├─ About
-│   └─ News
-│
-└─ VD Language (mi)
-    ├─ Home
-    ├─ About
-    └─ News
+English menu
+└─ VD Root (en-GB)
+   ├─ Home
+   └─ About
+
+French menu
+└─ VD Root (fr-FR)
+   ├─ Home
+   └─ About
 ```
 
 Language switching should be implemented using Joomla associations.
@@ -368,6 +342,14 @@ Accessible across all sites.
 Each Virtual Domain may define custom site configuration values.
 
 These are stored as key/value pairs on the domain record.
+
+Each configured root must be a published site VD Root, with a published
+homepage beneath that root. Invalid or missing menu items and malformed
+root configuration are reported as configuration errors.
+
+A selected domain template style uses the style's Joomla parameters and
+overrides the site's default template. Select "Use Default" to remove the
+domain override.
 
 Examples:
 
@@ -415,6 +397,12 @@ $GLOBALS
 or Joomla configuration objects.
 
 Configuration is explicitly accessed through the provided helper methods.
+
+To link to a menu item owned by another configured domain, use
+`VirtualDomainsHelper::getCrossDomainLink($menuItemId)`. It returns a
+protocol-relative URL using the target domain and language. Global items
+use a local route. Missing, unpublished or ambiguously owned targets raise
+an exception.
 
 ---
 
@@ -552,7 +540,6 @@ Translation Mapping
 
 ```text
 VD Root
-VD Language
 VD Container
 VD Global
 ```
@@ -572,7 +559,7 @@ Virtual Domains 2.x is built around the following principles:
 5. Infrastructure nodes are invisible in URLs.
 6. Shared resources belong in VD Global.
 7. Navigation structures belong in VD Containers.
-8. Language trees belong in VD Language branches.
+8. Each language tree belongs beneath its configured VD Root.
 9. Site-specific configuration belongs on the Virtual Domain record.
 10. If Joomla already solves a problem natively, Virtual Domains should not replace it.
 

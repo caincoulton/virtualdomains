@@ -10,7 +10,7 @@ Key changes:
 
 * Site boundaries are enforced via VD Root menu items.
 - Global resources can be shared across sites using VD Global menu item containers.
-- Virtual Language nodes replace domain-level language configuration.
+- Domains configure one or more language-specific VD Roots and their homes.
 - Route generation and parsing are language-aware.
 - Infrastructure menu items are hidden from public URLs.
 
@@ -28,7 +28,8 @@ Before migrating:
 
 # Site Boundaries
 
-Every Virtual Domain must have a single VD Root menu item.
+Every Virtual Domain must configure at least one VD Root and its home menu
+item. A multilingual domain configures a root and home for each language.
 
 Example:
 
@@ -39,72 +40,52 @@ VD Root
 └─ Contact
 ```
 
-The VD Root defines the boundary of the site.
+The configured VD Roots together define the boundary of the site.
 
-All pages belonging to the site must exist beneath this node.
+All pages belonging to the site must exist beneath one of these roots.
 
-Pages outside the VD Root are inaccessible to the Virtual Domain unless placed under a VD Global node.
+Pages outside the configured roots are inaccessible to the Virtual Domain unless placed under a VD Global node.
 
 ---
 
 # Multilingual Sites
 
-## Create VD Language Nodes
+## Create language-specific roots
 
-A multilingual site should place all language-specific content beneath VD Language menu items.
+A multilingual site places each language-specific content tree beneath its
+own VD Root. Roots can live in separate Joomla menus.
 
 Example:
 
 ```text
-VD Root
-├─ VD Language (en-GB)
-│   ├─ Home
-│   ├─ About
-│   └─ Contact
-│
-└─ VD Language (mi-NZ)
-    ├─ Kāinga
-    ├─ Mō Mātou
-    └─ Whakapā Mai
+English menu
+└─ VD Root (en-GB)
+   ├─ Home
+   └─ About
+
+French menu
+└─ VD Root (fr-FR)
+   ├─ Home
+   └─ About
 ```
 
 ## Configure the Joomla Language
 
-Set the Joomla Language field on the VD Language menu item.
+Set the Joomla Language field on each VD Root menu item, then add a
+root/home pair for each language in the domain's configuration.
 
 Example:
 
 ```text
-VD Language (English)
+VD Root (English)
 Language = en-GB
 
-VD Language (Māori)
-Language = mi-NZ
+VD Root (French)
+Language = fr-FR
 ```
 
-The domain language parameter is no longer required.
-
----
-
-# Remove Legacy Domain Language Configuration
-
-Previous versions stored a language in the domain configuration.
-
-This is no longer used.
-
-Remove:
-
-```text
-Domain → Language
-```
-
-Language is now determined entirely by:
-
-```text
-VD Language Menu Item
-    +
-Joomla Language Filter
-```
+For a single-language site, the root may use the Joomla "All" language.
+Joomla's Language Filter is responsible for language prefixes.
 
 ---
 
@@ -188,7 +169,7 @@ Generated URLs do not contain the VD Global alias.
 Internal Joomla menu paths may contain infrastructure nodes:
 
 ```text
-example-site/en-gb/about/history
+example-site/about/history
 ```
 
 Public URLs automatically hide infrastructure nodes:
@@ -200,12 +181,11 @@ about/history
 or:
 
 ```text
-mi/mo-matou/history
+fr/about/history
 ```
 
 The following node types are hidden:
 
 - VD Root
-- VD Language
 - VD Container
 - VD Global

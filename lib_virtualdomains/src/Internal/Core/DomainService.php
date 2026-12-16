@@ -19,7 +19,8 @@ final class DomainService
                 $db->quoteName('domain')
                 . ' = '
                 . $db->quote($host)
-            );
+            )
+            ->where($db->quoteName('state') . ' > 0');
 
         $db->setQuery($query);
 
