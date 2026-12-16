@@ -1,0 +1,13 @@
+{
+    "name": "caincoulton/virtualdomains",
+    "type": "project",
+    "authors": [
+        {
+            "name": "Cain Coulton",
+            "email": "cain@coultoncreation.com"
+        }
+    ],
+    "require-dev": {
+        "phpunit/phpunit": "^11"
+    }
+}

@@ -482,6 +482,55 @@ VirtualDomainsHelper::getTemplateCustomConfigValue()
 
 ---
 
+# Isolated DDEV regression tests
+
+The test project uses its own DDEV containers and database. It requires Docker,
+DDEV, npm, `curl`, `unzip`, `zip`, `shasum`, OpenSSL and PHP on the host. The
+first run downloads checksum-pinned Joomla 5.4.3 and its French language package.
+
+```sh
+bash tests/setup-ddev.sh
+npm test
+```
+
+The setup creates two single-language domains and one English/French domain,
+with separate Joomla menus, homes, articles, aliases, a language switcher and
+global HTML pages. The runner builds and reinstalls the Virtual Domains package
+from the current source each time. It installs Composer dependencies if they
+are missing. Requests verify the DDEV HTTPS certificate. PHPUnit options can
+be passed after `npm test --`.
+
+The fixture site is disposable and intended for local use only. The test
+administrator password is randomly generated and not retained. The Joomla
+files and generated packages are ignored under `tests/.runtime/`.
+
+The current package's fresh-install SQL creates the legacy table. The setup
+explicitly applies the package's existing migrations before loading fixtures;
+this is a workaround, not a test of a fully migrated fresh package install.
+
+To discard the **isolated** project and its database and recreate the fixture:
+
+```sh
+ddev delete vd-regression --omit-snapshot --yes --clean-containers=false
+rm -rf tests/.runtime
+bash tests/setup-ddev.sh
+```
+
+These commands delete the `vd-regression` database and generated test files;
+they do not delete the repository or another DDEV project. Use the same reset
+if setup is interrupted or fixture definitions change. Stop the test containers
+with `ddev stop` from this repository.
+
+The optional external-site tests in `tests/ArchitectureInvariantsTest.php` can
+be run with `vendor/bin/phpunit tests/ArchitectureInvariantsTest.php` after
+setting `VD_SINGLE_HOST`, `VD_SINGLE_ROOT_ALIAS`, `VD_OTHER_HOST`,
+`VD_OTHER_ROOT_ALIAS`, `VD_MULTI_HOST`, `VD_MULTI_ROOT_ALIASES` (comma
+separated), `VD_SECONDARY_PREFIX`, `VD_GLOBAL_PATH`, `VD_GLOBAL_MARKER` and
+`VD_INFRASTRUCTURE_ALIASES` (comma separated). They are not part of the
+isolated DDEV suite.
+
+---
+
 # Migration Notes
 
 Existing Virtual Domains installations can be upgraded.

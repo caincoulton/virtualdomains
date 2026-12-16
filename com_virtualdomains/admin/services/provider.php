@@ -18,7 +18,7 @@ return new class implements ServiceProviderInterface {
 
     public function register(Container $container): void {
         $container->registerServiceProvider(new MVCFactory('\\Janguo\\Component\\VirtualDomains'));
-        $container->registerServiceProvider(new ComponentDispatcherFactory('\\NetballNZ\\Component\\VirtualDomains'));
+        $container->registerServiceProvider(new ComponentDispatcherFactory('\\Janguo\\Component\\VirtualDomains'));
         $container->registerServiceProvider(new RouterFactory('\\Janguo\\Component\\VirtualDomains'));
 
         $container->set(

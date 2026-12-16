@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="bootstrap.php" colors="true" cacheDirectory="../.phpunit.cache/ddev">
+    <testsuites>
+        <testsuite name="isolated DDEV architecture">
+            <directory>isolated</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>

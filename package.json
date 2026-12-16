@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "watch": "cms-dev watch",
-    "package": "cms-dev package"
+    "package": "cms-dev package",
+    "test": "bash tests/run-ddev.sh"
   },
   "repository": {
     "type": "git",

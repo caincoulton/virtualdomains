@@ -14,3 +14,5 @@
 project.local.json
 .DS_Store
 todo.md
+.phpunit.cache/
+/tests/.runtime/

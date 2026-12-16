@@ -188,7 +188,7 @@ Generated URLs do not contain the VD Global alias.
 Internal Joomla menu paths may contain infrastructure nodes:
 
 ```text
-netball-nz/en-gb/about/history
+example-site/en-gb/about/history
 ```
 
 Public URLs automatically hide infrastructure nodes:
