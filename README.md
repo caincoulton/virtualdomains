@@ -472,8 +472,10 @@ VirtualDomainsHelper::getTemplateCustomConfigValue()
 
 # Isolated DDEV regression tests
 
+For test coverage and detailed procedures, see [Testing](docs/TESTING.md).
+
 The test project uses its own DDEV containers and database. It requires Docker,
-DDEV, npm, `curl`, `unzip`, `zip`, `shasum`, OpenSSL and PHP on the host. The
+DDEV, npm, `curl`, `unzip`, `zip`, `rsync`, `shasum`, OpenSSL and PHP on the host. The
 first run downloads checksum-pinned Joomla 5.4.3 and its French language package.
 
 ```sh
@@ -505,6 +507,39 @@ directory where possible for manual cleanup. An interrupted or forcibly
 terminated process may also leave files or tables behind. Do not run this
 command concurrently with another package build or regression run, since they
 share the package ZIP.
+
+To run the PHPUnit regression suite against the configured Joomla 4, 5 and 6
+releases:
+
+```sh
+npm run test:matrix
+npm run test:matrix -- 4 6  # Selected major versions only
+```
+
+Each release runs in a separate temporary DDEV project using its configured PHP
+version. The projects and their temporary files are removed after the run;
+cleanup errors are reported and preserve the affected directory for inspection.
+The existing Joomla 5.4.3 fixture is not reset.
+
+To run the separate clean installation, removal and reinstallation checks
+against the configured releases:
+
+```sh
+npm run test:clean:matrix
+npm run test:clean:matrix -- 4 6  # Selected major versions only
+```
+
+The version-independent clean-runner safety checks run with `npm test`. The
+clean-install matrix uses the existing DDEV project and its PHP version,
+and caches checksum-verified Joomla archives in `tests/.runtime/`. It does not
+run the full regression suite.
+
+To add or update a release, edit `tests/joomla-releases.tsv`. Each tab-separated
+row contains, in order: Joomla major version, full version, Joomla archive
+SHA-256, official Joomla archive URL, French language pack SHA-256, official
+French language pack URL, and DDEV PHP version. Each major must appear only
+once. Make sure the existing DDEV project's PHP version also supports any
+release tested by the clean-install matrix.
 
 The fixture site is disposable and intended for local use only. The test
 administrator password is randomly generated and not retained. The Joomla

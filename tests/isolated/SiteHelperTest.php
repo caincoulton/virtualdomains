@@ -23,6 +23,7 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\WithoutErrorHandler;
 use PHPUnit\Framework\TestCase;
 use VirtualDomains\Service\VirtualDomainsService;
+use VirtualDomains\Tests\Fixture;
 
 final class SiteHelperTest extends TestCase
 {
@@ -106,7 +107,7 @@ final class SiteHelperTest extends TestCase
             "CREATE TEMPORARY TABLE $domains (domain VARCHAR(200), state INT, language_roots TEXT)"
         )->execute();
         $db->setQuery(
-            "INSERT INTO $domains VALUES ('vd-beta.ddev.site', 0, "
+            "INSERT INTO $domains VALUES (" . $db->quote(Fixture::host('beta')) . ", 0, "
             . '\'{\"root\":{\"vdroot_menuid\":210,\"home_menuid\":211}}\')'
         )->execute();
 
@@ -138,8 +139,8 @@ final class SiteHelperTest extends TestCase
         $db->setQuery("UPDATE $menu SET menutype = 'vd-alpha' WHERE id = 212")->execute();
 
         $service = VirtualDomainsService::getInstance();
-        $service->setCurrentDomain($service->findByHost('vd-alpha.ddev.site'));
-        self::assertStringStartsWith('//vd-beta.ddev.site/', VirtualDomainsHelper::getCrossDomainLink(212));
+        $service->setCurrentDomain($service->findByHost(Fixture::host('alpha')));
+        self::assertStringStartsWith('//' . Fixture::host('beta') . '/', VirtualDomainsHelper::getCrossDomainLink(212));
     }
 
     #[RunInSeparateProcess]
@@ -151,30 +152,37 @@ final class SiteHelperTest extends TestCase
         $app = Factory::getApplication();
         $app->setLanguageFilter(true);
         $router = Factory::getContainer()->get(SiteRouter::class);
-        $filter = new LanguageFilter(
-            (array) PluginHelper::getPlugin('system', 'languagefilter'),
-            $app,
-            Factory::getContainer()->get(LanguageFactoryInterface::class)
-        );
+        $config = (array) PluginHelper::getPlugin('system', 'languagefilter');
+        $languageFactory = Factory::getContainer()->get(LanguageFactoryInterface::class);
+        $filter = class_exists(AfterInitialiseEvent::class)
+            ? new LanguageFilter($config, $app, $languageFactory)
+            : new LanguageFilter($app->getDispatcher(), $config, $app, $languageFactory);
         $filter->setSiteRouter($router);
-        $filter->onAfterInitialise(new AfterInitialiseEvent('onAfterInitialise', ['subject' => $app]));
-        $uri = new Uri('https://vd-alpha.ddev.site/alpha-page');
+        if (class_exists(AfterInitialiseEvent::class)) {
+            $filter->onAfterInitialise(new AfterInitialiseEvent('onAfterInitialise', ['subject' => $app]));
+        } else {
+            $filter->onAfterInitialise();
+        }
+        $uri = new Uri('https://' . Fixture::host('alpha') . '/alpha-page');
         $uri->setPath('alpha-page');
         $filter->parseRule($router, $uri);
+        if (method_exists($filter, 'setLanguageApplicationState')) {
+            $filter->setLanguageApplicationState($router, $uri);
+        }
         $rule = new VirtualDomainRule();
         $router->attachBuildRule([$rule, 'build']);
 
         $service = VirtualDomainsService::getInstance();
-        $original = $service->findByHost('vd-alpha.ddev.site');
+        $original = $service->findByHost(Fixture::host('alpha'));
         $service->setCurrentDomain($original);
 
         $cases = [
-            212 => ['//vd-beta.ddev.site/beta-page.html', 'Beta Page Marker'],
-            211 => ['//vd-beta.ddev.site/', 'Beta Home Marker'],
-            222 => ['//vd-multi.ddev.site/english-page.html', 'English Page Marker'],
-            221 => ['//vd-multi.ddev.site/', 'English Home Marker'],
-            232 => ['//vd-multi.ddev.site/fr/french-page.html', 'French Page Marker'],
-            231 => ['//vd-multi.ddev.site/fr/', 'French Home Marker'],
+            212 => ['//' . Fixture::host('beta') . '/beta-page.html', 'Beta Page Marker'],
+            211 => ['//' . Fixture::host('beta') . '/', 'Beta Home Marker'],
+            222 => ['//' . Fixture::host('multi') . '/english-page.html', 'English Page Marker'],
+            221 => ['//' . Fixture::host('multi') . '/', 'English Home Marker'],
+            232 => ['//' . Fixture::host('multi') . '/fr/french-page.html', 'French Page Marker'],
+            231 => ['//' . Fixture::host('multi') . '/fr/', 'French Home Marker'],
         ];
 
         foreach ($cases as $id => [$expected, $marker]) {
@@ -187,6 +195,7 @@ final class SiteHelperTest extends TestCase
                 CURLOPT_SSL_VERIFYPEER => true,
                 CURLOPT_SSL_VERIFYHOST => 2,
                 CURLOPT_TIMEOUT => 30,
+                CURLOPT_USERAGENT => 'VirtualDomainsRegression/1.0',
             ]);
             $body = curl_exec($curl);
             self::assertNotFalse($body, curl_error($curl));
@@ -207,25 +216,25 @@ final class SiteHelperTest extends TestCase
         $db = Factory::getContainer()->get(DatabaseInterface::class);
         $domains = $db->quoteName('#__virtualdomains');
         $styles = $db->quoteName('#__template_styles');
+        $stylesCopy = $db->quoteName('vd_test_styles_copy');
 
         $db->setQuery(
             "CREATE TEMPORARY TABLE $domains (domain VARCHAR(200), state INT, language_roots TEXT, "
             . 'params TEXT, template VARCHAR(100), template_style_id INT)'
         )->execute();
         $db->setQuery(
-            "INSERT INTO $domains VALUES ('vd-alpha.ddev.site', 1, "
+            "INSERT INTO $domains VALUES (" . $db->quote(Fixture::host('alpha')) . ", 1, "
             . '\'{\"root\":{\"vdroot_menuid\":201,\"home_menuid\":202}}\', \'{}\', \'cassiopeia\', 9901)'
         )->execute();
+        $db->setQuery("CREATE TEMPORARY TABLE $stylesCopy LIKE $styles")->execute();
+        $db->setQuery("CREATE TEMPORARY TABLE $styles LIKE $stylesCopy")->execute();
         $db->setQuery(
-            "CREATE TEMPORARY TABLE $styles (id INT, client_id INT, home VARCHAR(10), template VARCHAR(100), "
-            . 'params TEXT, inheritable INT, parent VARCHAR(100))'
-        )->execute();
-        $db->setQuery(
-            "INSERT INTO $styles VALUES (9901, 0, '0', 'cassiopeia', '{\"siteTitle\":\"Distinct style\"}', 1, '')"
+            "INSERT INTO $styles (id, client_id, home, template, params, inheritable, parent) "
+            . "VALUES (9901, 0, '0', 'cassiopeia', '{\"siteTitle\":\"Distinct style\"}', 1, '')"
         )->execute();
 
         $_SERVER['REQUEST_URI'] = '/';
-        $plugin = new VirtualDomains((array) PluginHelper::getPlugin('system', 'virtualdomains'));
+        $plugin = self::createVirtualDomainsPlugin();
         $plugin->setVirtualDomainsService(VirtualDomainsService::getInstance());
         $plugin->onAfterInitialise();
 
@@ -251,20 +260,31 @@ final class SiteHelperTest extends TestCase
         $db->setQuery(
             "CREATE TEMPORARY TABLE $domains (domain VARCHAR(200), state INT, language_roots TEXT)"
         )->execute();
-        $db->setQuery("INSERT INTO $domains VALUES ('vd-alpha.ddev.site', 1, '{}')")->execute();
+        $db->setQuery("INSERT INTO $domains VALUES (" . $db->quote(Fixture::host('alpha')) . ", 1, '{}')")->execute();
 
-        $plugin = new VirtualDomains((array) PluginHelper::getPlugin('system', 'virtualdomains'));
+        $plugin = self::createVirtualDomainsPlugin();
         $plugin->setVirtualDomainsService(VirtualDomainsService::getInstance());
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Virtual Domain configuration is incomplete or invalid');
         $plugin->onAfterInitialise();
     }
 
+    private static function createVirtualDomainsPlugin(): VirtualDomains
+    {
+        $config = (array) PluginHelper::getPlugin('system', 'virtualdomains');
+        if (version_compare(JVERSION, '5.0', '<')) {
+            $dispatcher = Factory::getApplication()->getDispatcher();
+            return new VirtualDomains($dispatcher, $config);
+        }
+
+        return new VirtualDomains($config);
+    }
+
     private static function bootSite(): void
     {
         define('_JEXEC', 1);
         define('JPATH_BASE', dirname(__DIR__) . '/.runtime/site');
-        $_SERVER['HTTP_HOST'] = 'vd-alpha.ddev.site';
+        $_SERVER['HTTP_HOST'] = Fixture::host('alpha');
         $_SERVER['REQUEST_METHOD'] = 'GET';
         require JPATH_BASE . '/includes/defines.php';
         require JPATH_BASE . '/includes/framework.php';

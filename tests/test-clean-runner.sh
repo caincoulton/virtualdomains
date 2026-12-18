@@ -61,7 +61,7 @@ run_clean() {
 run_clean
 assert_no_fresh_directory
 grep -q '^mutagen sync$' "$MOCK_LOG"
-grep -q 'extension:remove 42 --no-interaction' "$MOCK_LOG"
+grep -q 'extension:remove 42' "$MOCK_LOG"
 grep -q 'DROP TABLE `vdf[a-z0-9]*_example`;' "$MOCK_LOG"
 
 : > "$MOCK_LOG"

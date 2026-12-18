@@ -15,6 +15,7 @@ use Joomla\CMS\Language\Language;
 use Joomla\CMS\Object\CMSObject;
 use Joomla\CMS\Session\Session;
 use Joomla\CMS\Toolbar\Button\HelpButton;
+use Joomla\CMS\Toolbar\Toolbar;
 use Joomla\CMS\User\User;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Database\DatabaseFactory;
@@ -289,7 +290,8 @@ final class AdminFieldTest extends TestCase
         $app->getInput()->set('option', 'com_virtualdomains');
         define('JPATH_COMPONENT', JPATH_BASE . '/components/com_virtualdomains');
         $app->bootComponent('com_virtualdomains');
-        $toolbar = $app->getDocument()->getToolbar();
+        $document = $app->getDocument();
+        $toolbar = method_exists($document, 'getToolbar') ? $document->getToolbar() : Toolbar::getInstance('toolbar');
 
         foreach (['Virtualdomains', 'Virtualdomain'] as $name) {
             $toolbar->setItems([]);

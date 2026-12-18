@@ -7,7 +7,9 @@
     "watch": "cms-dev watch",
     "package": "cms-dev package",
     "test": "bash tests/run-ddev.sh",
-    "test:clean": "bash tests/run-clean-ddev.sh"
+    "test:matrix": "bash tests/run-matrix.sh",
+    "test:clean": "bash tests/run-clean-ddev.sh",
+    "test:clean:matrix": "bash tests/run-matrix.sh --clean"
   },
   "repository": {
     "type": "git",

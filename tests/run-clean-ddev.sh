@@ -4,13 +4,29 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 runtime="$PWD/tests/.runtime"
 archive="$runtime/joomla.zip"
+checksum="addd9d6142f9127c4c2ad63708e71ef8b2805906a892fe47789c7fd5d33c5cfb"
 
-if [[ ! -f "$runtime/setup-complete" || ! -f "$archive" ]]; then
-    echo "Run bash tests/setup-ddev.sh first; the clean test uses its Joomla archive and DDEV project." >&2
+if [[ ! -f "$runtime/setup-complete" ]]; then
+    echo "Run bash tests/setup-ddev.sh first; the clean test uses its DDEV project." >&2
     exit 1
 fi
 
-echo "addd9d6142f9127c4c2ad63708e71ef8b2805906a892fe47789c7fd5d33c5cfb  $archive" | shasum -a 256 -c
+if [[ $# -ne 0 ]]; then
+    if [[ $# -ne 2 || "$1" != "--version" || ! "$2" =~ ^[0-9]+$ ]]; then
+        echo "Usage: bash tests/run-clean-ddev.sh [--version MAJOR]" >&2
+        exit 1
+    fi
+    source tests/joomla-release.sh
+    load_joomla_release "$2"
+    archive="$runtime/joomla-$version.zip"
+    fetch_joomla_archive "$archive" "$checksum" "$url"
+    echo "Testing Joomla $version"
+elif [[ ! -f "$archive" ]]; then
+    echo "The original Joomla archive is missing; rerun the isolated setup." >&2
+    exit 1
+fi
+
+echo "$checksum  $archive" | shasum -a 256 -c
 ddev start
 bash tests/build-package.sh
 
@@ -101,8 +117,8 @@ if [[ ! "$package_id" =~ ^[0-9]+$ ]]; then
     echo "Expected exactly one installed Virtual Domains package, got: $package_id" >&2
     exit 1
 fi
-ddev exec env HTTP_HOST=vd-regression.ddev.site php "$container_site/cli/joomla.php" \
-    extension:remove "$package_id" --no-interaction
+printf 'yes\n' | ddev exec env HTTP_HOST=vd-regression.ddev.site php "$container_site/cli/joomla.php" \
+    extension:remove "$package_id"
 ddev exec php tests/clean-install-check.php "$container_site" removed
 install_package
 ddev exec php tests/clean-install-check.php "$container_site" reinstalled
