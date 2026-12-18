@@ -97,7 +97,8 @@ class HtmlView extends BaseHtmlView
         $userId     = $user->id;
         $isNew      = ($this->item->id == 0);
         $checkedOut = !(\is_null($this->item->checked_out) || $this->item->checked_out == $userId);
-        $toolbar    = $this->getDocument()->getToolbar();
+        $document   = $this->getDocument();
+        $toolbar    = method_exists($document, 'getToolbar') ? $document->getToolbar() : Toolbar::getInstance('toolbar');
 
         // Since we don't track these assets at the item level, use the category id.
         $canDo = ContentHelper::getActions('com_virtualdomains', 'category', $this->item->catid);
