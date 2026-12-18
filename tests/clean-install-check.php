@@ -6,7 +6,9 @@ use Joomla\CMS\Application\AdministratorApplication;
 use Joomla\CMS\Document\FactoryInterface as DocumentFactoryInterface;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Session\Session;
+use Joomla\CMS\Table\Table;
 use Joomla\Database\DatabaseInterface;
+use Janguo\Component\VirtualDomains\Administrator\Service\DomainTransfer;
 
 if ($argc !== 3 || !in_array($argv[2], ['installed', 'removed', 'reinstalled'], true)) {
     throw new InvalidArgumentException('Usage: clean-install-check.php SITE installed|removed|reinstalled');
@@ -80,6 +82,44 @@ $latestUpdate = end($versions);
 requireCheck($schemaVersion === $latestUpdate, 'Incorrect component schema version');
 requireCheck((int) $db->setQuery('SELECT COUNT(*) FROM #__virtualdomains')->loadResult() === 0, 'Domain table is not empty');
 
+$app = Factory::getApplication();
+$app->bootComponent('com_virtualdomains');
+$transfer = new DomainTransfer($db);
+$exportPath = $argv[1] . '/tmp/vd-transfer-test.json';
+if ($argv[2] === 'reinstalled') {
+    $export = file_get_contents($exportPath);
+    requireCheck($export !== false, 'Could not read the exported configuration');
+    requireCheck($transfer->import($export) === 1, 'Could not restore the exported domain');
+    $row = $db->setQuery('SELECT * FROM #__virtualdomains WHERE domain = ' . $db->quote('fresh.example'))->loadObject();
+    requireCheck($row !== null, 'The exported domain was not restored');
+    requireCheck(json_decode($row->params)->sitename === 'Fresh', 'Domain settings were not restored');
+    requireCheck(json_decode($row->custom_config)->row->value === 'blue', 'Custom values were not restored');
+    $roots = \VirtualDomains\Service\VirtualDomainsService::getInstance()->getLanguageRoots($row);
+    requireCheck(count($roots) === 1, 'Domain menu roots were not restored');
+    exit(0);
+}
+
+$createMenu = static function (int $parent, string $title, string $alias, string $link, int $componentId): int {
+    $menu = Table::getInstance('Menu');
+    $menu->setLocation($parent, 'last-child');
+    requireCheck($menu->bind([
+        'menutype' => 'mainmenu', 'title' => $title, 'alias' => $alias,
+        'link' => $link, 'type' => 'component', 'published' => 1,
+        'component_id' => $componentId, 'access' => 1, 'language' => '*',
+        'client_id' => 0, 'params' => '{}',
+    ]), 'Could not bind the test menu item');
+    requireCheck($menu->check(), 'Invalid test menu item: ' . $menu->getError());
+    requireCheck($menu->store(), 'Could not save the test menu item: ' . $menu->getError());
+    requireCheck($menu->rebuildPath((int) $menu->id), 'Could not rebuild the test menu path');
+    return (int) $menu->id;
+};
+$rootId = $createMenu(1, 'Transfer root', 'vd-transfer-root', 'index.php?option=com_virtualdomains&view=vdroot', $componentId);
+$contentId = (int) $db->setQuery(
+    'SELECT extension_id FROM #__extensions WHERE type = ' . $db->quote('component')
+    . ' AND element = ' . $db->quote('com_content')
+)->loadResult();
+$homeId = $createMenu($rootId, 'Transfer home', 'vd-transfer-home', 'index.php?option=com_content&view=article&id=1', $contentId);
+
 $model = Factory::getApplication()->bootComponent('com_virtualdomains')->getMVCFactory()
     ->createModel('Virtualdomain', 'Administrator', [
         'ignore_request' => true,
@@ -91,7 +131,8 @@ requireCheck($model->save([
     'state' => 1,
     'template_style_id' => 0,
     'params' => ['sitename' => 'Fresh'],
-    'language_roots' => [['vdroot_menuid' => 201, 'home_menuid' => 202]],
+    'custom_config' => ['row' => ['key' => 'colour', 'value' => 'blue']],
+    'language_roots' => [['vdroot_menuid' => $rootId, 'home_menuid' => $homeId]],
 ]), 'Could not save a domain: ' . $model->getError());
 
 $row = $db->setQuery(
@@ -101,6 +142,7 @@ requireCheck($row !== null, 'Saved domain was not found');
 requireCheck((int) $row->menuid === 0, 'Saved domain has an unexpected legacy menu ID');
 $roots = json_decode($row->language_roots, true, 512, JSON_THROW_ON_ERROR);
 requireCheck(
-    (int) ($roots[0]['vdroot_menuid'] ?? 0) === 201 && (int) ($roots[0]['home_menuid'] ?? 0) === 202,
+    (int) ($roots[0]['vdroot_menuid'] ?? 0) === $rootId && (int) ($roots[0]['home_menuid'] ?? 0) === $homeId,
     'Saved domain menu roots were not preserved'
 );
+requireCheck(file_put_contents($exportPath, $transfer->export()) !== false, 'Could not export the domain configuration');

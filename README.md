@@ -470,6 +470,29 @@ VirtualDomainsHelper::getTemplateCustomConfigValue()
 
 ---
 
+# Importing and exporting domain configuration
+
+Administrators with component administrator permission can choose **Tools**
+from the Virtual Domains list to access import and export. Export before
+uninstalling, then reinstall the package and import the JSON file. For a
+different Joomla site,
+create matching published menu roots and homes (same menu type, path and
+language) and matching site template styles (same template and title) first.
+Existing domains are not overwritten; a conflict or missing/ambiguous reference
+rejects the entire import. Hostnames and published states are retained.
+The domain table must use InnoDB so a failed import can be rolled back; back up
+and convert legacy tables if necessary.
+For a development site with different hostnames, edit the exported JSON
+`domain` values before import; use hostnames without a scheme or path. Set a
+record's `state` to `0` to import it unpublished.
+
+The file includes site settings and custom values that may be sensitive.
+Review it before sharing and store it securely. It is not a full Joomla backup:
+menus, content, templates, users and server configuration are not included.
+The maximum transfer file size is 2 MB.
+
+---
+
 # Isolated DDEV regression tests
 
 For test coverage and detailed procedures, see [Testing](docs/TESTING.md).

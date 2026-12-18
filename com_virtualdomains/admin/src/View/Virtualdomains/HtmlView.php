@@ -8,6 +8,7 @@ use Janguo\Component\VirtualDomains\Administrator\Model\VirtualDomainsModel;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Document\HtmlDocument;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Router\Route;
 use Joomla\CMS\Toolbar\ToolbarHelper;
 use Joomla\CMS\Toolbar\Toolbar;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
@@ -129,6 +130,12 @@ class HtmlView extends BaseHtmlView
         }
 
 		ToolBarHelper::preferences('com_virtualdomains', '550');
+		if ($user->authorise('core.admin', 'com_virtualdomains'))
+		{
+			$toolbar->linkButton('tools', 'COM_VIRTUALDOMAINS_TOOLS')
+				->icon('icon-wrench')
+				->url(Route::_('index.php?option=com_virtualdomains&view=tools'));
+		}
 		$toolbar->help('index', true);
 	}
 }

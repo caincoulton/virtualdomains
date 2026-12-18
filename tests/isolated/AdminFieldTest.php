@@ -12,14 +12,17 @@ use Joomla\CMS\Form\FormHelper;
 use Joomla\CMS\Help\Help;
 use Joomla\CMS\Installer\Installer;
 use Joomla\CMS\Language\Language;
+use Joomla\CMS\Language\LanguageFactoryInterface;
 use Joomla\CMS\Object\CMSObject;
 use Joomla\CMS\Session\Session;
 use Joomla\CMS\Toolbar\Button\HelpButton;
 use Joomla\CMS\Toolbar\Toolbar;
 use Joomla\CMS\User\User;
+use Joomla\CMS\User\UserFactoryInterface;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Database\DatabaseFactory;
 use Joomla\Registry\Registry;
+use Janguo\Component\VirtualDomains\Administrator\Service\DomainTransfer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -28,6 +31,232 @@ use PHPUnit\Framework\TestCase;
 
 final class AdminFieldTest extends TestCase
 {
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    #[WithoutErrorHandler]
+    public function testDomainTransferAdministratorForms(): void
+    {
+        self::bootAdministrator();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        Factory::$language = Factory::getContainer()->get(LanguageFactoryInterface::class)->createLanguage('en-GB');
+        Factory::getApplication()->loadLanguage(Factory::$language);
+        $adminId = (int) $db->setQuery("SELECT id FROM #__users WHERE username = 'vdtest'")->loadResult();
+        self::assertGreaterThan(0, $adminId);
+        $admin = Factory::getContainer()->get(UserFactoryInterface::class)->loadUserById($adminId);
+        Factory::getApplication()->getSession()->set('user', $admin);
+        Factory::getApplication()->loadIdentity($admin);
+        $toolsView = new \Janguo\Component\VirtualDomains\Administrator\View\Tools\HtmlView([
+            'name' => 'tools', 'base_path' => JPATH_BASE . '/components/com_virtualdomains',
+        ]);
+        $toolsView->setCurrentUser(new User());
+        try {
+            $toolsView->display();
+            self::fail('Users without component administrator permission must not access the tools.');
+        } catch (\RuntimeException $exception) {
+            self::assertSame(403, $exception->getCode());
+        }
+        $username = 'vd-transfer-' . bin2hex(random_bytes(6));
+        $password = bin2hex(random_bytes(16)) . 'aA1!';
+        $user = new User();
+        $details = [
+            'name' => 'Transfer test', 'username' => $username,
+            'password' => $password, 'password2' => $password,
+            'email' => $username . '@example.invalid', 'groups' => [8], 'block' => 0,
+        ];
+        self::assertTrue($user->bind($details), (string) $user->getError());
+        $curl = null;
+        $file = false;
+        try {
+            self::assertTrue($user->save(), (string) $user->getError());
+            $curl = curl_init();
+            self::assertNotFalse($curl);
+            $file = tempnam(sys_get_temp_dir(), 'vd-transfer-');
+            self::assertNotFalse($file);
+            $suffix = getenv('VD_TEST_SUFFIX');
+            $host = 'vd-regression' . ($suffix !== false && $suffix !== '' ? '-' . $suffix : '') . '.ddev.site';
+            $base = 'https://' . $host . '/administrator/index.php';
+            curl_setopt_array($curl, [
+                CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
+                CURLOPT_COOKIEFILE => '', CURLOPT_TIMEOUT => 30,
+                CURLOPT_USERAGENT => 'VirtualDomainsRegression/1.0',
+            ]);
+            $request = static function (string $url, ?array $post = null) use ($curl): string {
+                curl_setopt($curl, CURLOPT_URL, $url);
+                if ($post === null) {
+                    curl_setopt($curl, CURLOPT_HTTPGET, true);
+                } else {
+                    curl_setopt($curl, CURLOPT_POST, true);
+                    curl_setopt($curl, CURLOPT_POSTFIELDS, $post);
+                }
+                $body = curl_exec($curl);
+                self::assertNotFalse($body, curl_error($curl));
+                self::assertSame(200, curl_getinfo($curl, CURLINFO_RESPONSE_CODE));
+                return $body;
+            };
+            $hidden = static function (string $html, string $form): array {
+                $document = new \DOMDocument();
+                self::assertTrue($document->loadHTML($html, LIBXML_NOERROR | LIBXML_NOWARNING));
+                $nodes = (new \DOMXPath($document))->query($form . '//input[@type="hidden"]');
+                self::assertNotFalse($nodes);
+                $values = [];
+                foreach ($nodes as $node) {
+                    $values[$node->getAttribute('name')] = $node->getAttribute('value');
+                }
+                return $values;
+            };
+
+            $login = $hidden($request($base), '//form[@id="form-login"]');
+            self::assertArrayHasKey('task', $login);
+            $login['username'] = $username;
+            $login['passwd'] = $password;
+            $request($base, $login);
+
+            $rejected = $request($base . '?option=com_virtualdomains', ['task' => 'virtualdomains.export']);
+            self::assertStringNotContainsString('"format": "virtualdomains"', $rejected);
+            $list = $request($base . '?option=com_virtualdomains&view=virtualdomains');
+            $document = new \DOMDocument();
+            self::assertTrue($document->loadHTML($list, LIBXML_NOERROR | LIBXML_NOWARNING));
+            $xpath = new \DOMXPath($document);
+            self::assertSame(0, $xpath->query('//form[.//input[@name="task" and @value="virtualdomains.export"]]')->length);
+            self::assertSame(0, $xpath->query('//form[.//input[@name="task" and @value="virtualdomains.import"]]')->length);
+            $buttons = $xpath->query('//a | //button');
+            $positions = [];
+            foreach ($buttons as $position => $button) {
+                $href = $button->getAttribute('href');
+                if (str_contains($href, 'option=com_config') && str_contains($href, 'com_virtualdomains')) {
+                    $positions['options'] = $position;
+                } elseif (str_contains($href, 'view=tools')) {
+                    $positions['tools'] = $position;
+                } elseif (str_contains($button->getAttribute('class'), 'js-toolbar-help-btn')) {
+                    $positions['help'] = $position;
+                }
+            }
+            self::assertArrayHasKey('options', $positions);
+            self::assertArrayHasKey('tools', $positions);
+            self::assertArrayHasKey('help', $positions);
+            self::assertLessThan($positions['tools'], $positions['options']);
+            self::assertLessThan($positions['help'], $positions['tools']);
+
+            $tools = $request($base . '?option=com_virtualdomains&view=tools');
+            self::assertTrue($document->loadHTML($tools, LIBXML_NOERROR | LIBXML_NOWARNING));
+            $xpath = new \DOMXPath($document);
+            self::assertSame(1, $xpath->query('//fieldset[.//input[@name="task" and @value="virtualdomains.export"]]')->length);
+            self::assertSame(1, $xpath->query('//fieldset[.//input[@name="task" and @value="virtualdomains.import"]]')->length);
+            $exportForm = $hidden($tools, '//form[.//input[@name="task" and @value="virtualdomains.export"]]');
+            self::assertSame('virtualdomains.export', $exportForm['task'] ?? null);
+            $json = $request($base . '?option=com_virtualdomains', $exportForm);
+            $export = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+            self::assertSame('virtualdomains', $export['format']);
+            self::assertCount(3, $export['domains']);
+
+            self::assertNotFalse(file_put_contents($file, $json));
+            $importForm = $hidden($tools, '//form[.//input[@name="task" and @value="virtualdomains.import"]]');
+            self::assertSame('virtualdomains.import', $importForm['task'] ?? null);
+            $importForm['transfer_file'] = new \CURLFile($file, 'application/json', 'domains.json');
+            $result = $request($base . '?option=com_virtualdomains', $importForm);
+            self::assertStringContainsString('Domain already exists', $result);
+            self::assertStringContainsString('name="transfer_file"', $result);
+        } finally {
+            if ($curl !== null && $curl !== false) {
+                curl_close($curl);
+            }
+            if ($file !== false && is_file($file)) {
+                unlink($file);
+            }
+            if ($user->id) {
+                self::assertTrue($user->delete(), (string) $user->getError());
+            }
+        }
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    #[WithoutErrorHandler]
+    public function testDomainTransferRemapsReferencesAndRejectsConflicts(): void
+    {
+        self::bootAdministrator();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $domains = $db->quoteName('#__virtualdomains');
+        $db->setQuery("CREATE TEMPORARY TABLE vd_transfer_domains LIKE $domains")->execute();
+        $db->setQuery("CREATE TEMPORARY TABLE $domains LIKE vd_transfer_domains")->execute();
+        $style = $db->setQuery('SELECT id, template FROM #__template_styles WHERE client_id = 0 ORDER BY id')->loadObject();
+        self::assertNotNull($style);
+        $source = (object) [
+            'domain' => 'transfer.example',
+            'menuid' => 202,
+            'vdroot_menuid' => 201,
+            'template' => $style->template,
+            'template_style_id' => $style->id,
+            'params' => '{"sitename":"Transfer","empty":{}}',
+            'custom_config' => '{"row":{"key":"colour","value":"blue"}}',
+            'language_roots' => '{"root":{"vdroot_menuid":201,"home_menuid":202}}',
+            'state' => 1,
+        ];
+        $db->insertObject('#__virtualdomains', $source);
+        $transfer = new DomainTransfer($db);
+        $export = $transfer->export();
+        $db->setQuery("DELETE FROM $domains")->execute();
+
+        foreach (['menu', 'template_styles'] as $name) {
+            $table = $db->quoteName('#__' . $name);
+            $copy = $db->quoteName('vd_transfer_' . $name);
+            $db->setQuery("CREATE TEMPORARY TABLE $copy AS SELECT * FROM $table")->execute();
+            $db->setQuery("CREATE TEMPORARY TABLE $table LIKE $copy")->execute();
+            $db->setQuery("INSERT INTO $table SELECT * FROM $copy")->execute();
+        }
+        $db->setQuery('UPDATE #__menu SET id = 900001 WHERE id = 201')->execute();
+        $db->setQuery('UPDATE #__menu SET id = 900002 WHERE id = 202')->execute();
+        $db->setQuery('UPDATE #__menu SET parent_id = 900001 WHERE parent_id = 201')->execute();
+        $db->setQuery('UPDATE #__template_styles SET id = 900003 WHERE id = ' . (int) $style->id)->execute();
+
+        $invalid = json_decode($export, true, 512, JSON_THROW_ON_ERROR);
+        $invalid['domains'][] = $invalid['domains'][0];
+        $invalid['domains'][1]['domain'] = 'another.example';
+        $invalid['domains'][1]['language_roots']['root']['home_menuid']['path'] = 'missing';
+        try {
+            $transfer->import(json_encode($invalid, JSON_THROW_ON_ERROR));
+            self::fail('An unresolved menu item must fail the whole import.');
+        } catch (\UnexpectedValueException $exception) {
+            self::assertStringContainsString('Menu item', $exception->getMessage());
+        }
+        self::assertSame(0, (int) $db->setQuery("SELECT COUNT(*) FROM $domains")->loadResult());
+
+        $db->setQuery("ALTER TABLE $domains ADD CONSTRAINT vd_transfer_reject CHECK (domain <> 'rollback.example')")->execute();
+        $rollback = json_decode($export, true, 512, JSON_THROW_ON_ERROR);
+        $rollback['domains'][0]['domain'] = 'first.example';
+        $rollback['domains'][] = $rollback['domains'][0];
+        $rollback['domains'][1]['domain'] = 'rollback.example';
+        $failed = false;
+        try {
+            $transfer->import(json_encode($rollback, JSON_THROW_ON_ERROR));
+        } catch (\Throwable $exception) {
+            $failed = true;
+        }
+        self::assertTrue($failed, 'A database error must fail the import.');
+        self::assertSame(0, (int) $db->setQuery("SELECT COUNT(*) FROM $domains")->loadResult());
+
+        self::assertSame(1, $transfer->import($export));
+        $row = $db->setQuery("SELECT * FROM $domains")->loadObject();
+        self::assertSame('transfer.example', $row->domain);
+        self::assertSame(1, (int) $row->state);
+        self::assertSame(900003, (int) $row->template_style_id);
+        self::assertSame($style->template, $row->template);
+        self::assertSame(900002, (int) $row->menuid);
+        self::assertSame(900001, (int) $row->vdroot_menuid);
+        self::assertEquals(json_decode('{"sitename":"Transfer","empty":{}}'), json_decode($row->params));
+        self::assertEquals(json_decode('{"row":{"key":"colour","value":"blue"}}'), json_decode($row->custom_config));
+        self::assertSame(['root' => ['vdroot_menuid' => 900001, 'home_menuid' => 900002]], json_decode($row->language_roots, true));
+
+        try {
+            $transfer->import($export);
+            self::fail('Existing domains must not be overwritten.');
+        } catch (\UnexpectedValueException $exception) {
+            self::assertStringContainsString('Domain already exists', $exception->getMessage());
+        }
+        self::assertSame(1, (int) $db->setQuery("SELECT COUNT(*) FROM $domains")->loadResult());
+    }
+
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     #[WithoutErrorHandler]

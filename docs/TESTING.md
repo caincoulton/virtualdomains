@@ -81,21 +81,23 @@ The PHPUnit suite in [`tests/isolated/`](../tests/isolated/) includes:
 
 ### Individual PHPUnit cases
 
-The suite currently has 38 cases: 25 test methods, with data-provider entries
+The suite currently has 40 cases: 27 test methods, with data-provider entries
 counted separately. The cases below run on each version in the full matrix.
 
-#### Administration, schema and help (8 cases)
+#### Administration, schema and help (10 cases)
 
 In [`AdminFieldTest.php`](../tests/isolated/AdminFieldTest.php):
 
-1. `testHomeOptionsComeFromTheSelectedRoot` - limits home options to the selected menu root.
-2. `testDomainSelectorWorksWithNoDomains` - renders the domain selector when no domains exist.
-3. `testSavingTheDefaultStyleRemovesThePreviousOverride` - clears the previous template override.
-4. `testFreshSchemaCanSaveADomain` - saves a domain and its roots using the fresh schema.
-5. `testInstallerCreatesFreshSchemaAndUpgradesLegacyData` (original legacy schema) - checks fresh installation, removal and migration without a legacy root column.
-6. `testInstallerCreatesFreshSchemaAndUpgradesLegacyData` (legacy schema with root) - checks the same operations with a legacy root column and retained root data.
-7. `testPackagedHelpUsesTheAdministratorLanguageAndFallsBackToEnglish` - checks packaged translations, fallback and guide sections.
-8. `testDomainViewsProvideJoomlaComponentHelp` - checks the component help button on both administrator views.
+1. `testDomainTransferAdministratorForms` - checks Tools access, toolbar order and the separate export and import forms using a temporary administrator account.
+2. `testDomainTransferRemapsReferencesAndRejectsConflicts` - checks portable menu and template references, configuration preservation and atomic rejection of conflicts.
+3. `testHomeOptionsComeFromTheSelectedRoot` - limits home options to the selected menu root.
+4. `testDomainSelectorWorksWithNoDomains` - renders the domain selector when no domains exist.
+5. `testSavingTheDefaultStyleRemovesThePreviousOverride` - clears the previous template override.
+6. `testFreshSchemaCanSaveADomain` - saves a domain and its roots using the fresh schema.
+7. `testInstallerCreatesFreshSchemaAndUpgradesLegacyData` (original legacy schema) - checks fresh installation, removal and migration without a legacy root column.
+8. `testInstallerCreatesFreshSchemaAndUpgradesLegacyData` (legacy schema with root) - checks the same operations with a legacy root column and retained root data.
+9. `testPackagedHelpUsesTheAdministratorLanguageAndFallsBackToEnglish` - checks packaged translations, fallback and guide sections.
+10. `testDomainViewsProvideJoomlaComponentHelp` - checks the component help button on both administrator views.
 
 #### Routing and site architecture (23 cases)
 
@@ -149,7 +151,8 @@ In [`SiteHelperTest.php`](../tests/isolated/SiteHelperTest.php):
 The clean-install checks build the current package, install it on a fresh
 Joomla site with a random table prefix, remove it and reinstall it. They check
 extension registrations, current and legacy table presence, schema version,
-an initially empty domain list and saving a domain.
+an initially empty domain list and saving a domain. They also export the
+domain before uninstalling and import it after reinstalling.
 
 The version-independent safety checks use mocked commands to exercise
 clean-runner cleanup, existing-prefix protection, extraction failure and
@@ -179,6 +182,9 @@ verified, it reports the project or directory to inspect instead of deleting
 it. The clean-install tests use temporary sites and prefixed database tables
 inside the default project; cleanup failures report what needs attention.
 Interrupted or forcibly terminated runs can leave temporary resources behind.
+This includes the temporary `vd-transfer-` administrator used by the
+authenticated form test; check the disposable fixture's users if a run is
+forcibly interrupted.
 
 Do not run the clean-install tests concurrently with another package build or
 default-fixture regression run: they share the generated package ZIP. The
