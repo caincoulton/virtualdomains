@@ -6,6 +6,7 @@
   "scripts": {
     "watch": "cms-dev watch",
     "package": "cms-dev package",
+    "package:release": "bash scripts/build-release.sh",
     "test": "bash tests/run-ddev.sh",
     "test:matrix": "bash tests/run-matrix.sh",
     "test:clean": "bash tests/run-clean-ddev.sh",

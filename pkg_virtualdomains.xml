@@ -19,6 +19,6 @@
     </files>
     
     <updateservers>
-        <server type="extension" priority="1" name="Virtual Domains Updates">https://raw.githubusercontent.com/caincoulton/virtualdomains/feature/joomla-4/updateserver/vd-update.xml</server>
+        <server type="extension" priority="1" name="Virtual Domains Updates">https://github.com/caincoulton/virtualdomains/releases/latest/download/vd-update.xml</server>
     </updateservers>
 </extension>

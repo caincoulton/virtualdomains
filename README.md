@@ -595,6 +595,44 @@ isolated DDEV suite.
 
 ---
 
+# Joomla updates and releases
+
+The package registers a Joomla update site pointing to the latest stable
+GitHub release. Joomla 4, 5 and 6 administrators can check for it under
+**System > Update > Extensions**. The update replaces the package's
+component, library and plugin together. Back up the site before updating and
+review the migration notes below.
+
+An installation using the old update URL must first install a current package
+manually; that installation registers the new URL. Until the first release
+containing both assets below is published, the new update URL is unavailable.
+The repository and release assets must be public and reachable by Joomla.
+On Joomla 4, also disable the old Virtual Domains entry under **System >
+Manage > Update Sites** if it still points to the former `feature/joomla-4`
+URL; Joomla 4 retains the old entry when the new one is registered.
+
+To publish a stable release:
+
+1. Increase the package version in `pkg_virtualdomains.xml` beyond the
+   installed and previously published versions. Update extension versions as appropriate,
+   run the regression tests, and commit the changes.
+2. Create and push a matching tag in the form `vMAJOR.MINOR.PATCH`. From a
+   clean checkout of that tagged commit, run
+   `npm run package:release -- vMAJOR.MINOR.PATCH`. The tag must match the
+   package manifest; prerelease tags are not supported.
+3. Create a draft GitHub release for that tag and upload both
+   `dist/pkg_virtualdomains-MAJOR.MINOR.PATCH.zip` and `dist/vd-update.xml`.
+   Publish it as the latest stable release only after both uploads succeed.
+   Do not rename the assets. The XML links to the ZIP for that specific tag.
+
+Only the latest stable release is advertised. Before publishing a release
+that drops support for a Joomla major version, plan a separate update feed
+for older installations; they cannot discover previous releases through the
+latest-release URL. Update the target-platform expression in
+`scripts/generate-update.php` and its tests when supported versions change.
+
+---
+
 # Migration Notes
 
 Existing Virtual Domains installations can be upgraded.

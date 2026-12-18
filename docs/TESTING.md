@@ -29,7 +29,7 @@ downloaded archives and generated packages are stored in `tests/.runtime/`.
 | --- | --- |
 | `npm test` | Clean-runner safety checks and the PHPUnit suite on the default fixture. |
 | `npm run test:matrix` | The PHPUnit suite on each configured Joomla version, in separate temporary DDEV projects. |
-| `npm run test:clean` | Package install, uninstall and reinstall checks on a fresh default-version Joomla site. |
+| `npm run test:clean` | Package install, Joomla updater, uninstall and reinstall checks on a fresh default-version Joomla site. |
 | `npm run test:clean:matrix` | The same clean-install checks for each configured Joomla version. |
 
 For a complete local regression pass across all configured versions, run:
@@ -81,7 +81,7 @@ The PHPUnit suite in [`tests/isolated/`](../tests/isolated/) includes:
 
 ### Individual PHPUnit cases
 
-The suite currently has 40 cases: 27 test methods, with data-provider entries
+The suite currently has 42 cases: 29 test methods, with data-provider entries
 counted separately. The cases below run on each version in the full matrix.
 
 #### Administration, schema and help (10 cases)
@@ -148,11 +148,21 @@ In [`SiteHelperTest.php`](../tests/isolated/SiteHelperTest.php):
 6. `testDomainTemplateUsesTheSelectedStylesParameters` - applies the selected template style and rejects an unavailable style.
 7. `testMissingSiteStructureFailsDuringInitialisation` - reports an incomplete domain configuration.
 
+#### Release metadata (2 cases)
+
+In [`ReleaseTest.php`](../tests/isolated/ReleaseTest.php):
+
+1. `testGeneratedUpdateFeedMatchesThePackage` - checks package identity, version, download URL and Joomla version targeting.
+2. `testMismatchedAndPrereleaseTagsAreRejected` - rejects release tags that do not match the manifest or are not stable.
+
 The clean-install checks build the current package, install it on a fresh
 Joomla site with a random table prefix, remove it and reinstall it. They check
 extension registrations, current and legacy table presence, schema version,
 an initially empty domain list and saving a domain. They also export the
-domain before uninstalling and import it after reinstalling.
+domain before uninstalling and import it after reinstalling. Before removal,
+Joomla discovers and installs the current package as an update using a local
+test feed, retaining the domain and registering the published update-site URL.
+This tests Joomla's updater but does not publish to or download from GitHub.
 
 The version-independent safety checks use mocked commands to exercise
 clean-runner cleanup, existing-prefix protection, extraction failure and
@@ -184,7 +194,8 @@ inside the default project; cleanup failures report what needs attention.
 Interrupted or forcibly terminated runs can leave temporary resources behind.
 This includes the temporary `vd-transfer-` administrator used by the
 authenticated form test; check the disposable fixture's users if a run is
-forcibly interrupted.
+forcibly interrupted. An interrupted updater test can also leave its
+`vd-update-*.xml` and `vd-update-*.zip` files in the fixture's `media` folder.
 
 Do not run the clean-install tests concurrently with another package build or
 default-fixture regression run: they share the generated package ZIP. The

@@ -5,8 +5,10 @@ cd "$(dirname "$0")/.."
 work="$(mktemp -d "${TMPDIR:-/tmp}/vd-clean-runner.XXXXXXXX")"
 trap 'rm -rf "$work"' EXIT
 project="$work/project"
-mkdir -p "$project/tests/.runtime/site" "$work/bin"
+mkdir -p "$project/tests/.runtime/site" "$project/scripts" "$work/bin"
 cp tests/run-clean-ddev.sh "$project/tests/run-clean-ddev.sh"
+cp scripts/generate-update.php "$project/scripts/generate-update.php"
+cp pkg_virtualdomains.xml "$project/pkg_virtualdomains.xml"
 touch "$project/tests/.runtime/joomla.zip" "$project/tests/.runtime/setup-complete"
 touch "$project/tests/.runtime/site/fixture"
 

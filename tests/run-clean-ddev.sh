@@ -111,6 +111,10 @@ install_package() {
 
 install_package
 ddev exec php tests/clean-install-check.php "$container_site" installed
+version="$(php -r '$manifest = simplexml_load_file("pkg_virtualdomains.xml"); if ($manifest === false) { exit(1); } echo $manifest->version;')"
+php scripts/generate-update.php "v$version" > "$fresh/vd-update.xml"
+ddev mutagen sync
+ddev exec php tests/update-check.php "$container_site" "$container_site/vd-update.xml" /var/www/html/tests/.runtime/pkg_virtualdomains.zip
 package_id="$(ddev mysql --batch --skip-column-names -e \
     "SELECT extension_id FROM \`${prefix}extensions\` WHERE type = 'package' AND element = 'pkg_virtualdomains'")"
 if [[ ! "$package_id" =~ ^[0-9]+$ ]]; then
