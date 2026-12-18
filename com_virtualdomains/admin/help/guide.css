@@ -1,0 +1,7 @@
+body { max-width: 62rem; margin: 2rem auto; padding: 0 1.25rem; color: #222; font: 1rem/1.6 system-ui, sans-serif; }
+nav { background: #f3f5f7; padding: .5rem 1rem; }
+pre { overflow-x: auto; padding: 1rem; background: #f3f5f7; }
+code { overflow-wrap: anywhere; }
+th, td { padding: .35rem .7rem; border: 1px solid #bbb; text-align: left; vertical-align: top; }
+table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+a { color: #064e91; }

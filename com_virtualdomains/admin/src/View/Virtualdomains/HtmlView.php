@@ -6,6 +6,7 @@ defined('_JEXEC') or die;
 
 use Janguo\Component\VirtualDomains\Administrator\Model\VirtualDomainsModel;
 use Joomla\CMS\Component\ComponentHelper;
+use Joomla\CMS\Document\HtmlDocument;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Toolbar\ToolbarHelper;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
@@ -87,7 +88,10 @@ class HtmlView extends BaseHtmlView
 	protected function addToolbar()
 	{
 		$user = $this->getCurrentUser();
-		$toolbar = $this->getDocument()->getToolbar();
+
+		/** @var HtmlDocument $document */
+		$document = $this->getDocument();
+		$toolbar = $document->getToolbar();
 		
 		ToolbarHelper::title( Text::_( 'Virtual Domains' ), 'generic.png' );
 
@@ -123,7 +127,7 @@ class HtmlView extends BaseHtmlView
                 ->listCheck(true);
         }
 
-		ToolbarHelper::help('index', true);
-		ToolBarHelper::preferences('com_virtualdomains', '550');  	
+		ToolBarHelper::preferences('com_virtualdomains', '550');
+		$toolbar->help('index', true);
 	}
 }

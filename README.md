@@ -548,6 +548,23 @@ Administrators should review menu structures after upgrading and reorganize cont
 
 ---
 
+# Maintaining administrator help
+
+The domain list and edit screen use Joomla's component Help button. The
+installed guides are `com_virtualdomains/admin/help/<language-tag>/index.html`;
+Joomla selects the administrator language and falls back to `en-GB` when a
+translation is missing. English, German and Bulgarian are included.
+
+Edit the HTML files directly and keep the same section IDs across languages.
+When functionality changes, update the English guide and each translation
+together; if a translation cannot be maintained, remove its `index.html` so
+Joomla falls back to the current English guide rather than showing stale
+instructions. To add a language, translate the English page into a directory
+named for the Joomla language tag. The shared `guide.css` is relative to each
+language directory. The component manifest packages the entire help folder.
+
+---
+
 # Design Principles
 
 Virtual Domains 2.x is built around the following principles:

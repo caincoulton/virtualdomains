@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="de-DE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Virtual Domains – Anleitung</title>
+  <link rel="stylesheet" href="../guide.css">
+</head>
+<body>
+<main>
+<h1>Virtual Domains – Anleitung</h1>
+<p>Virtual Domains betreibt mehrere Websites in einer Joomla-Installation. Jede veröffentlichte Domain besitzt eigene Menüwurzeln und Startseiten sowie optional ein eigenes Template und eigene Einstellungen. Benutzer, Erweiterungen, Beiträge und Medien bleiben gemeinsam; Zugriffe regeln die Joomla-Berechtigungen.</p>
+<p><strong>Neu bei Virtual Domains?</strong> Beginnen Sie mit Website einrichten und dem Beispiel für zwei Websites. Für bestehende Websites helfen Domains und Einstellungen verwalten und Fehlerbehebung.</p>
+<nav aria-label="Inhalt"><strong>Inhalt</strong><ul>
+<li><a href="#setup">Website einrichten</a></li><li><a href="#menus">Menüstruktur und Routing</a></li><li><a href="#languages">Mehrsprachigkeit</a></li><li><a href="#manage">Domains und Einstellungen verwalten</a></li><li><a href="#developers">Entwicklung</a></li><li><a href="#migration">Migration</a></li><li><a href="#troubleshooting">Fehlerbehebung</a></li>
+</ul></nav>
+<section id="setup">
+<h2>Website einrichten</h2>
+<p><strong>Einschränkung bei Neuinstallationen:</strong> Das Installations-SQL des aktuellen Pakets erstellt ein veraltetes Datenbankschema, die Komponente erwartet jedoch das migrierte Schema. Neuinstallationen funktionieren möglicherweise erst nach einer Korrektur; vor produktivem Einsatz auf einer Testkopie prüfen.</p>
+<h3>Vorbereitung</h3>
+<p>Sie benötigen Zugriff auf die Joomla-Administration, DNS und Webserver sowie eine funktionierende Joomla-Website. Legen Sie Hostnamen, Inhalte und Templatestile für die einzelnen Websites fest. Bei Änderungen an einer bestehenden Installation zuerst eine Sicherung erstellen.</p>
+<h3>Kurzanleitung</h3>
+<ol>
+<li>Das Virtual-Domains-Paket mit dem Joomla-Erweiterungsinstaller installieren und unter System &rarr; Plugins <strong>System - Virtual Domains</strong> aktivieren. Das Paket enthält Komponente, Systemplugin und Bibliothek.</li>
+<li>DNS und den virtuellen Host des Webservers für jeden Hostnamen auf diese Joomla-Installation richten und HTTPS-Zertifikate einrichten. Joomla und Virtual Domains richten DNS und Zertifikate nicht selbst ein.</li>
+<li>In Joomla ein Website-Menü und darin einen veröffentlichten Menüeintrag vom Typ <strong>Virtuelle Domains &rarr; Virtuelle Domain-Wurzel</strong> erstellen. Für eine einsprachige Website die Sprache <strong>Alle</strong> wählen. Darunter einen veröffentlichten normalen Inhaltsmenüeintrag als Startseite und weitere Seiten erstellen.</li>
+<li>Unter Komponenten &rarr; Virtuelle Domains <strong>Neu</strong> wählen. Den Hostnamen ohne <code>https://</code> und ohne Pfad eingeben, z. B. <code>example.com</code>. Unter <strong>Website-Struktur</strong> Wurzel und Startseite auswählen, einen Templatestil oder den Standard wählen, veröffentlichen und speichern.</li>
+<li>Joomla-Menümodule erstellen und den gewünschten Seiten zuweisen. Den Hostnamen aufrufen und Startseite, Navigation und Links von anderen Websites prüfen. Für jede Website wiederholen.</li>
+</ol>
+<p>Jede Domain sollte eine eigene Wurzel haben. Der eingehende Host wird verglichen; beim Speichern entfernt das Formular ein führendes <code>www.</code>. Falls beide Namen funktionieren sollen, Weiterleitungen am Webserver einrichten und den bei Joomla ankommenden Host samt Port prüfen.</p>
+<h3>Beispiel: zwei Websites</h3>
+<p>Angenommen, <code>club.example.com</code> und <code>events.example.com</code> zeigen auf Ihre Joomla-Installation. Ersetzen Sie die Beispielnamen und -titel durch Ihre eigenen.</p>
+<ol>
+<li>Ein Menü <strong>Club</strong> erstellen. Darin eine veröffentlichte <strong>Virtuelle Domain-Wurzel</strong> mit dem Titel <strong>Club-Wurzel</strong> und Sprache <strong>Alle</strong> erstellen. Darunter veröffentlichte Inhaltsmenüeinträge <strong>Club-Startseite</strong> und <strong>Über den Club</strong> anlegen.</li>
+<li>Ein zweites Menü <strong>Events</strong> mit einer veröffentlichten <strong>Events-Wurzel</strong> und darunter den veröffentlichten Inhaltsmenüeinträgen <strong>Events-Startseite</strong> und <strong>Kommende Events</strong> erstellen.</li>
+<li>Unter Komponenten &rarr; Virtuelle Domains einen veröffentlichten Eintrag für <code>club.example.com</code> erstellen. In der Zeile <strong>Website-Struktur</strong> als Stamm-Menüeintrag <strong>Club-Wurzel</strong> und als Startseiten-Menüeintrag <strong>Club-Startseite</strong> wählen und speichern.</li>
+<li>Einen weiteren veröffentlichten Eintrag für <code>events.example.com</code> mit <strong>Events-Wurzel</strong> und <strong>Events-Startseite</strong> erstellen. Bei Bedarf unterschiedliche Templatestile auswählen.</li>
+<li>Joomla-Menümodule für Club und Events erstellen und den jeweiligen Seiten zuweisen. Beide Hostnamen aufrufen: Jeder sollte seine eigene Startseite und Navigation zeigen.</li>
+</ol>
+<p>Zuerst die Wurzel auswählen: Die Auswahl der Startseite wird aus den Menüeinträgen darunter befüllt. Fehlt die gewünschte Startseite, übergeordneten Eintrag und Veröffentlichungsstatus prüfen. Die Wurzel ist ein Struktureintrag und nicht selbst die Startseite.</p>
+<p><strong>Kontrolle:</strong> Auf jeder Website die Startseite und eine weitere Seite öffnen und URL, Template und Menü prüfen. Einen Link zur anderen Website testen und sicherstellen, dass er die richtige Domain verwendet. Zusätzlich in einem privaten Browserfenster prüfen, was öffentlich sichtbar ist.</p>
+</section>
+<section id="menus">
+<h2>Menüstruktur und Routing</h2>
+<p>Die Grenze einer Website umfasst die Menübäume unter ihren konfigurierten Wurzeln. Ein aktiver Menüeintrag außerhalb dieser Bäume und der globalen Ressourcen wird mit 404 abgewiesen. Diese Routing-Grenze ersetzt weder Joomla-ACL noch Zugriffskontrollen für Inhalte.</p>
+<ul>
+<li><strong>Virtuelle Domain-Wurzel:</strong> definiert Menübaum und Sprache; wird in der Website-Struktur ausgewählt.</li>
+<li><strong>Sekundärer Menücontainer:</strong> ordnet alternative Navigation innerhalb einer Wurzel, etwa Footer-Links, Menü-Aliase und externe Links; er definiert keine eigene Website-Grenze.</li>
+<li><strong>Globale Ressourcen für Virtual Domains:</strong> gruppiert Menüeinträge, die über alle Domains erreichbar sind. Für geschützte Inhalte weiterhin Joomla-Berechtigungen verwenden.</li>
+</ul>
+<p>Die Aliase dieser Struktureinträge erscheinen nicht in erzeugten Routen. Eine Seite <code>about</code> unter einer Wurzel ist beispielsweise über <code>/about</code> erreichbar, abhängig von Joomlas SEF-, Sprach- und Suffixeinstellungen. Die Struktureinträge sind keine Inhaltsseiten.</p>
+<pre>Virtual Site Root                 Virtual Domain Global Resources
+├── Home                          └── Gemeinsame Ressource
+├── About
+└── Secondary Menu Container
+    └── Footer-Link (Alias)</pre>
+<p>Joomla verwaltet weiterhin Menümodule, Zuweisungen, Inhalte und Zugriffsebenen. Ein Menübaum allein zeigt noch keine Navigation an.</p>
+<h3>Wann sind globale Ressourcen sinnvoll?</h3>
+<p>Ein globaler Container eignet sich für Menüeinträge, die tatsächlich über mehrere Websites erreichbar sein sollen, etwa eine gemeinsame Downloadseite. Einen Menüeintrag vom Typ <strong>Globale Ressourcen für Virtual Domains</strong> erstellen und die gemeinsame Seite darunter anlegen. Auf jedem Hostnamen testen und bei Bedarf Joomla-Zugriffsebenen festlegen. Der globale Menüeintrag ist domainübergreifend erreichbar; andere Inhalte werden dadurch nicht automatisch öffentlich.</p>
+</section>
+<section id="languages">
+<h2>Mehrsprachigkeit</h2>
+<ol>
+<li>Joomla-Website- und Inhaltssprachen installieren und veröffentlichen. Sprachfilter-Plugin, Sprachumschalter und Menüzuordnungen nach Bedarf einrichten.</li>
+<li>Für jede Sprache eine veröffentlichte virtuelle Domain-Wurzel mit der jeweiligen Joomla-Sprache und darunter eine veröffentlichte Startseite erstellen. Die Wurzeln können in verschiedenen Menüs liegen.</li>
+<li>Im Domain-Eintrag unter Website-Struktur für jede Sprache ein Wurzel-/Startseitenpaar hinzufügen. Inhalte, Menümodule und Zuordnungen in Joomla konfigurieren.</li>
+</ol>
+<p>Joomla steuert Sprachpräfixe und den Wechsel. Virtual Domains wählt die passende Sprachwurzel; eine Wurzel für <strong>Alle</strong> dient als Rückfall. Eine einzelne Wurzel wird für jede Sprache verwendet. Direkte URLs, Startseiten und Sprachwechsel für jede Sprache testen.</p>
+<p><strong>Beispiel:</strong> Für Deutsch und Englisch je eine Wurzel mit einer Startseite in der jeweiligen Sprache erstellen. Beide Paare im <em>selben</em> Domaineintrag hinzufügen. Entsprechende Joomla-Menüeinträge einander zuordnen und auf den betreffenden Seiten einen Sprachumschalter veröffentlichen. Die Sprache und die gewählte Wurzel bestimmen den verwendeten Baum, nicht der Menütitel.</p>
+</section>
+<section id="manage">
+<h2>Domains und Einstellungen verwalten</h2>
+<p>Die Domainliste bietet Suche nach Domain oder Template, <code>id:</code>-Suche, Sortierung, Statusfilter, Veröffentlichen, Sperren, Papierkorb und endgültiges Löschen über den Papierkorbfilter, abhängig von Berechtigungen. <strong>View</strong> öffnet veröffentlichte Domains über HTTPS. Der Hostcheck ruft <code>https://hostname/_vd/hostcheck</code> auf und prüft den zurückgegebenen Host, nicht die Konfiguration aller Seiten.</p>
+<ul>
+<li><strong>Domainname und Status:</strong> eingehender Hostname und Veröffentlichungsstatus.</li>
+<li><strong>Website-Struktur:</strong> ein oder mehrere Wurzel-/Startseitenpaare. Beide müssen veröffentlichte Website-Menüeinträge sein; die Startseite muss unter der gewählten Wurzel liegen, nicht unter einer anderen verschachtelten Wurzel.</li>
+<li><strong>Template:</strong> Website-Templatestil; die Standardauswahl entfernt die Überschreibung.</li>
+<li><strong>Website-Konfiguration:</strong> Website-Name, Absender-E-Mail und Absendername überschreiben globale Werte, wenn sie nicht leer sind.</li>
+<li><strong>Metadaten:</strong> Meta-Beschreibung und Robots überschreiben nicht leer die entsprechenden globalen Werte; Robots bietet <code>index, follow</code>.</li>
+<li><strong>Benutzerdefinierte Website-Konfiguration:</strong> Schlüssel-/Wertpaare für Code in Templates oder Erweiterungen. Sie werden nicht automatisch in Joomla-Konfiguration oder Seiten eingefügt.</li>
+</ul>
+<p><strong>Optionen</strong> in der Liste regelt Komponentenberechtigungen. Speichern, Speichern &amp; Schließen, Speichern &amp; Neu, Als Kopie speichern und Abbrechen folgen dem üblichen Joomla-Verhalten und den Berechtigungen.</p>
+<h3>Häufige Aufgaben</h3>
+<ul>
+<li><strong>Startseite ändern:</strong> Den neuen Menüeintrag unter der richtigen Wurzel erstellen und veröffentlichen. Die Domain bearbeiten, in der passenden Zeile der Website-Struktur den neuen Startseiten-Menüeintrag wählen, speichern und testen.</li>
+<li><strong>Darstellung ändern:</strong> In der Domain einen Website-Templatestil wählen. Für den Joomla-Standard die Standardoption wählen, speichern und die Website neu laden.</li>
+<li><strong>Domaineintrag vorübergehend deaktivieren:</strong> In der Liste auswählen und die Veröffentlichung aufheben. Virtual Domains wendet den Eintrag dann nicht mehr an; DNS bleibt bestehen und der Webserver kann den Host weiterhin bedienen. Falls der Zugriff gesperrt werden muss, dies separat am Server konfigurieren.</li>
+<li><strong>Eintrag entfernen:</strong> Auswählen und in den Papierkorb verschieben. Zum endgültigen Löschen die Liste auf Papierkorb filtern, den Eintrag auswählen und löschen. Entfernt wird der Domaineintrag, nicht die Joomla-Menüeinträge oder Inhalte. Im Zweifel zuerst sichern.</li>
+</ul>
+<p><strong>Beispiel für einen benutzerdefinierten Wert:</strong> Eine Zeile mit dem Schlüssel <code>analytics_id</code> und einem vom Templateentwickler bereitgestellten Wert hinzufügen und speichern. Der Wert wirkt nur, wenn Template oder Erweiterung den Schlüssel ausliest; das Hinzufügen allein installiert keine Analysefunktion. Keine geheimen Zugangsdaten darin speichern.</p>
+<p>Leere Felder für Website-Name, Absender-E-Mail, Absendername oder Meta-Beschreibung behalten die jeweilige globale Einstellung bei. Bei Robots besitzt die angezeigte Option <code>index, follow</code> einen leeren Wert; daher bleibt die globale Einstellung bestehen.</p>
+</section>
+<section id="developers">
+<h2>Für Template- und Erweiterungsentwickler</h2>
+<p>Den Site-Helper nach Initialisierung der Domain durch das Systemplugin ausdrücklich verwenden:</p>
+<pre><code>use Janguo\Component\VirtualDomains\Site\Helper\VirtualDomainsHelper;
+
+$values = VirtualDomainsHelper::getTemplateCustomConfig();
+$analyticsId = VirtualDomainsHelper::getTemplateCustomConfigValue('analytics_id', '');
+$url = VirtualDomainsHelper::getCrossDomainLink($menuItemId);</code></pre>
+<p>Die erste Methode liefert ein Objekt mit den Werten, die zweite erlaubt einen Standardwert. Werte für den jeweiligen Ausgabekontext escapen. Domainübergreifende Links sind protokollrelativ; globale Einträge liefern eine lokale Route. Fehlende oder unveröffentlichte Einträge, fehlende veröffentlichte Eigentümer und mehrdeutige Zuordnungen lösen Ausnahmen aus. Eine Wurzel nicht mehreren veröffentlichten Domains zuordnen.</p>
+<p><code>getCurrentMenuItems()</code> liefert Einträge des Menüs der aktuellen Startseite, nicht aller Wurzeln und nicht nach ACL gefiltert. Ohne aktuelle Startseite wird eine Ausnahme ausgelöst.</p>
+</section>
+<section id="migration">
+<h2>Migration älterer Versionen</h2>
+<p>Website und Datenbank sichern und das Upgrade zunächst auf einer Kopie testen. Einige Update-Skripte entfernen alte Tabellen; die Sicherung daher als Referenz aufbewahren. Die Architektur ersetzt frühere Menü- und Komponentenfilter, Vererbung auf Ansichtsebene, Übersetzungszuordnungen und automatische Laufzeit-Parameterinjektion. Domains prüfen, Menübäume mit Wurzel und Startseite pro Sprache neu aufbauen, gemeinsame Dienste unter eine globale Wurzel verschieben, Übersetzungszuordnungen durch Joomla-Zuordnungen ersetzen und Templates für den Helper anpassen. Berechtigungen, Templates, Weiterleitungen und alle Domains vor der Umstellung prüfen.</p>
+</section>
+<section id="troubleshooting">
+<h2>Fehlerbehebung</h2>
+<ul>
+<li><strong>Falsche Website oder keine Überschreibung:</strong> Plugin, Veröffentlichungsstatus, eingehenden Host, DNS, Server-Aliase, Weiterleitungen und Ports prüfen.</li>
+<li><strong>Konfigurationsfehler:</strong> alle Wurzel-/Startseitenpaare, deren Veröffentlichungsstatus und Hierarchie sowie den verfügbaren Templatestil prüfen; fehlende Menüeinträge neu auswählen.</li>
+<li><strong>404 oder falsche Links:</strong> Wurzel des aktiven Eintrags, globale Ressourcen, Sprache, Joomla-Routing und Menüzuordnungen prüfen.</li>
+<li><strong>Hostcheck fehlgeschlagen:</strong> HTTPS-Zertifikat, DNS, Server-Routing und <code>/_vd/hostcheck</code> prüfen. Auch Browser-Netzwerkrichtlinien oder Mixed-Content-Sperren können stören.</li>
+<li><strong>Navigation oder Übersetzungen fehlen:</strong> Menümodulzuweisungen, Inhaltssprachen, Sprachfilter, Zuordnungen und sprachspezifische Wurzel-/Startseitenpaare prüfen.</li>
+<li><strong>Änderungen sind nicht sichtbar:</strong> Prüfen, ob die richtige Domain gespeichert wurde, und Joomla- und Browsercache kontrollieren. Den tatsächlichen Hostnamen der Website statt einer anderen Domain oder Vorschau-URL aufrufen.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

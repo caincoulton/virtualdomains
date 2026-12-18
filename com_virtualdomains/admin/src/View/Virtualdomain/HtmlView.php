@@ -138,5 +138,7 @@ class HtmlView extends BaseHtmlView
                 $toolbar->versions('com_virtualdomains.virtualdomain', $this->item->id);
             }
         }
+
+        $toolbar->help('index', true);
     }
 }

@@ -9,8 +9,14 @@ use Joomla\CMS\Document\FactoryInterface as DocumentFactoryInterface;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Form;
 use Joomla\CMS\Form\FormHelper;
+use Joomla\CMS\Help\Help;
+use Joomla\CMS\Language\Language;
+use Joomla\CMS\Object\CMSObject;
 use Joomla\CMS\Session\Session;
+use Joomla\CMS\Toolbar\Button\HelpButton;
+use Joomla\CMS\User\User;
 use Joomla\Database\DatabaseInterface;
+use Joomla\Registry\Registry;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\WithoutErrorHandler;
@@ -98,6 +104,76 @@ final class AdminFieldTest extends TestCase
         self::assertTrue($model->save(['id' => 99, 'template_style_id' => 0]), (string) $model->getError());
         $db->setQuery("SELECT template FROM $table WHERE id = 99");
         self::assertSame('', $db->loadResult());
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    #[WithoutErrorHandler]
+    public function testPackagedHelpUsesTheAdministratorLanguageAndFallsBackToEnglish(): void
+    {
+        self::bootAdministrator();
+
+        foreach (['en-GB' => 'en-GB', 'de-DE' => 'de-DE', 'bg-BG' => 'bg-BG', 'fr-FR' => 'en-GB'] as $language => $expected) {
+            $languageObject = $this->getMockBuilder(Language::class)
+                ->setConstructorArgs(['en-GB'])
+                ->onlyMethods(['getTag'])
+                ->getMock();
+            $languageObject->method('getTag')->willReturn($language);
+            Factory::$language = $languageObject;
+            Factory::getApplication()->loadLanguage($languageObject);
+
+            $url = Help::createUrl('index', true, null, 'com_virtualdomains');
+            self::assertSame("components/com_virtualdomains/help/$expected/index.html", $url);
+            self::assertFileExists(JPATH_BASE . '/' . $url);
+
+            $document = new \DOMDocument();
+            self::assertTrue($document->loadHTMLFile(JPATH_BASE . '/' . $url, LIBXML_NOERROR | LIBXML_NOWARNING));
+            self::assertSame($expected, $document->documentElement->getAttribute('lang'));
+            $xpath = new \DOMXPath($document);
+            foreach (['setup', 'menus', 'languages', 'manage', 'developers', 'migration', 'troubleshooting'] as $section) {
+                self::assertSame(1, $xpath->query("//*[@id='$section']")->length);
+                self::assertSame(1, $xpath->query("//a[@href='#$section']")->length);
+            }
+        }
+
+        self::assertFileExists(JPATH_BASE . '/components/com_virtualdomains/help/guide.css');
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    #[WithoutErrorHandler]
+    public function testDomainViewsProvideJoomlaComponentHelp(): void
+    {
+        self::bootAdministrator();
+        $app = Factory::getApplication();
+        $app->getInput()->set('option', 'com_virtualdomains');
+        define('JPATH_COMPONENT', JPATH_BASE . '/components/com_virtualdomains');
+        $app->bootComponent('com_virtualdomains');
+        $toolbar = $app->getDocument()->getToolbar();
+
+        foreach (['Virtualdomains', 'Virtualdomain'] as $name) {
+            $toolbar->setItems([]);
+            $class = "Janguo\\Component\\VirtualDomains\\Administrator\\View\\$name\\HtmlView";
+            $view = new $class(['name' => strtolower($name)]);
+            $view->setDocument($app->getDocument());
+            $view->setCurrentUser(new User());
+
+            $state = new CMSObject();
+            $state->set('filter.state', '');
+            $state->set('params', new Registry());
+            (new \ReflectionProperty($view, 'state'))->setValue($view, $state);
+            if ($name === 'Virtualdomain') {
+                (new \ReflectionProperty($view, 'item'))->setValue($view, (object) [
+                    'id' => 0, 'checked_out' => null, 'catid' => 0,
+                ]);
+            }
+
+            (new \ReflectionMethod($view, 'addToolbar'))->invoke($view);
+            $buttons = array_values(array_filter($toolbar->getItems(), static fn ($item) => $item instanceof HelpButton));
+            self::assertCount(1, $buttons, $name);
+            self::assertSame('index', $buttons[0]->getRef());
+            self::assertTrue($buttons[0]->getUseComponent());
+        }
     }
 
     private static function bootAdministrator(): void
