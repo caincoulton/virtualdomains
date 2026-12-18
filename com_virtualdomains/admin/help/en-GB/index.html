@@ -25,7 +25,7 @@
 </nav>
 <section id="setup">
 <h2>Set up a site</h2>
-<p><strong>Fresh-install limitation:</strong> the current package's install SQL creates a legacy database schema, while the component expects the migrated schema. Fresh installs may not work until this is corrected; verify the installation on a test copy before production use.</p>
+<p>A fresh installation starts with an empty domain list. Create your menu root and home first, then add a domain record as described below.</p>
 <h3>Before you begin</h3>
 <p>Have access to Joomla administration, your DNS and web-server settings, and a working Joomla site. Decide which hostnames you will use, which content belongs to each site, and which Joomla template style each site should use. If you are changing an existing installation, make a backup first.</p>
 <h3>Quick setup</h3>
@@ -102,6 +102,7 @@ Virtual Site Root             Virtual Domain Global Resources
   <li><strong>Temporarily stop using a domain record:</strong> select it in the list and choose Unpublish. This stops Virtual Domains applying that record; it does not remove DNS or prevent the web server from serving the host. Configure server restrictions separately if access must be blocked.</li>
   <li><strong>Remove a record:</strong> select it and choose Trash. To remove it permanently, filter the list to Trashed, select the record and choose Delete. This removes the domain record, not its Joomla menu items or content. Back up first if unsure.</li>
 </ul>
+<p><strong>Uninstalling:</strong> removing the component deletes its domain records. Back up the database first if you may need those settings again. The component's database uninstall script does not remove Joomla menu items or content.</p>
 <p><strong>Example custom value:</strong> add a row with key <code>analytics_id</code> and a value supplied by your template developer. Save the domain. The value only has an effect if the template or extension reads that key; adding the row alone does not install analytics. Avoid storing secrets in these values.</p>
 <p>Leaving Site Name, From Email, From Name or Meta Description empty retains the corresponding global setting. For Robots, the displayed <code>index, follow</code> choice has an empty value and therefore leaves the global setting in place.</p>
 </section>

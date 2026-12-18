@@ -16,7 +16,7 @@
 </ul></nav>
 <section id="setup">
 <h2>Website einrichten</h2>
-<p><strong>Einschränkung bei Neuinstallationen:</strong> Das Installations-SQL des aktuellen Pakets erstellt ein veraltetes Datenbankschema, die Komponente erwartet jedoch das migrierte Schema. Neuinstallationen funktionieren möglicherweise erst nach einer Korrektur; vor produktivem Einsatz auf einer Testkopie prüfen.</p>
+<p>Nach einer Neuinstallation ist die Domainliste leer. Erstellen Sie zuerst Menüwurzel und Startseite und legen Sie dann wie unten beschrieben einen Domaineintrag an.</p>
 <h3>Vorbereitung</h3>
 <p>Sie benötigen Zugriff auf die Joomla-Administration, DNS und Webserver sowie eine funktionierende Joomla-Website. Legen Sie Hostnamen, Inhalte und Templatestile für die einzelnen Websites fest. Bei Änderungen an einer bestehenden Installation zuerst eine Sicherung erstellen.</p>
 <h3>Kurzanleitung</h3>
@@ -87,6 +87,7 @@
 <li><strong>Domaineintrag vorübergehend deaktivieren:</strong> In der Liste auswählen und die Veröffentlichung aufheben. Virtual Domains wendet den Eintrag dann nicht mehr an; DNS bleibt bestehen und der Webserver kann den Host weiterhin bedienen. Falls der Zugriff gesperrt werden muss, dies separat am Server konfigurieren.</li>
 <li><strong>Eintrag entfernen:</strong> Auswählen und in den Papierkorb verschieben. Zum endgültigen Löschen die Liste auf Papierkorb filtern, den Eintrag auswählen und löschen. Entfernt wird der Domaineintrag, nicht die Joomla-Menüeinträge oder Inhalte. Im Zweifel zuerst sichern.</li>
 </ul>
+<p><strong>Deinstallation:</strong> Beim Entfernen der Komponente werden ihre Domaineinträge gelöscht. Sichern Sie die Datenbank zuerst, falls Sie die Einstellungen später benötigen. Das Datenbank-Deinstallationsskript der Komponente entfernt keine Joomla-Menüeinträge oder Inhalte.</p>
 <p><strong>Beispiel für einen benutzerdefinierten Wert:</strong> Eine Zeile mit dem Schlüssel <code>analytics_id</code> und einem vom Templateentwickler bereitgestellten Wert hinzufügen und speichern. Der Wert wirkt nur, wenn Template oder Erweiterung den Schlüssel ausliest; das Hinzufügen allein installiert keine Analysefunktion. Keine geheimen Zugangsdaten darin speichern.</p>
 <p>Leere Felder für Website-Name, Absender-E-Mail, Absendername oder Meta-Beschreibung behalten die jeweilige globale Einstellung bei. Bei Robots besitzt die angezeigte Option <code>index, follow</code> einen leeren Wert; daher bleibt die globale Einstellung bestehen.</p>
 </section>

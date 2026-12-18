@@ -6,7 +6,8 @@
   "scripts": {
     "watch": "cms-dev watch",
     "package": "cms-dev package",
-    "test": "bash tests/run-ddev.sh"
+    "test": "bash tests/run-ddev.sh",
+    "test:clean": "bash tests/run-clean-ddev.sh"
   },
   "repository": {
     "type": "git",

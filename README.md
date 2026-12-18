@@ -488,13 +488,31 @@ from the current source each time. It installs Composer dependencies if they
 are missing. Requests verify the DDEV HTTPS certificate. PHPUnit options can
 be passed after `npm test --`.
 
+For a clean-install regression check, run:
+
+```sh
+npm run test:clean
+```
+
+This requires the initial setup above. It verifies the cached Joomla archive,
+builds the current package, installs a separate Joomla site using a random
+database-table prefix, and tests package installation, domain creation,
+uninstallation and reinstallation. It does not reset the existing fixture or
+delete the DDEV project. The temporary site and its prefixed tables are removed
+on success or failure; if database cleanup fails, the command reports the
+directory and prefix to remove manually. A failed DDEV file sync preserves the
+directory where possible for manual cleanup. An interrupted or forcibly
+terminated process may also leave files or tables behind. Do not run this
+command concurrently with another package build or regression run, since they
+share the package ZIP.
+
 The fixture site is disposable and intended for local use only. The test
 administrator password is randomly generated and not retained. The Joomla
 files and generated packages are ignored under `tests/.runtime/`.
 
-The current package's fresh-install SQL creates the legacy table. The setup
-explicitly applies the package's existing migrations before loading fixtures;
-this is a workaround, not a test of a fully migrated fresh package install.
+Fresh installations start with an empty domain list. Create and configure a
+domain after setting up its menu root and home. Uninstalling the component
+deletes its domain records; back up the database first if they may be needed.
 
 To discard the **isolated** project and its database and recreate the fixture:
 

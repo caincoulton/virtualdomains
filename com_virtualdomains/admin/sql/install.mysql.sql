@@ -1,18 +1,15 @@
-CREATE TABLE IF NOT EXISTS `#__virtualdomain` (
+CREATE TABLE IF NOT EXISTS `#__virtualdomains` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `domain` varchar(200) NOT NULL,
-  `home` tinyint(1) NOT NULL,
-  `menuid` int(11) NOT NULL,
+  `menuid` int(11) NOT NULL DEFAULT 0,
   `template` varchar(100) NOT NULL,
   `template_style_id` int(11) NOT NULL,
-  `viewlevel` int(11) NOT NULL,
   `params` text NOT NULL,
-  `published` tinyint(1) NOT NULL DEFAULT '0',
-  `checked_out` int(11) NOT NULL DEFAULT '0',
-  `checked_out_time` datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
-  `ordering` int(11) NOT NULL DEFAULT '0',
+  `language_roots` longtext DEFAULT NULL,
+  `state` tinyint(3) NOT NULL DEFAULT 0,
+  `checked_out` int(11) DEFAULT NULL,
+  `checked_out_time` datetime DEFAULT NULL,
+  `vdroot_menuid` int(11) DEFAULT NULL,
+  `custom_config` text DEFAULT NULL,
   PRIMARY KEY (`id`)
 );
-
-INSERT IGNORE INTO `#__virtualdomain` (`id`, `domain`, `home`, `menuid`, `template`, `template_style_id`, `viewlevel`, `params`, `published`, `checked_out`, `checked_out_time`, `ordering`) VALUES
-(1, 'replace-with-your-default-domain', 1, 0, '', 0, 0, '', 1, 0, '0000-00-00 00:00:00', 1);

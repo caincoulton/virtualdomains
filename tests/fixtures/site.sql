@@ -73,7 +73,6 @@ VALUES
   (208, 'vd-alpha', 'Blog', 'blog', 'alpha-root/blog', 'index.php?option=com_content&view=category&layout=blog&id=2', 'component', 1, 201, 2, @content_component, 1, '', '{"num_intro_articles":20}', @alpha_end, @alpha_end + 1, 0, '*', 0),
   (209, 'vd-alpha', 'Page alias', 'page-alias', 'alpha-root/page-alias', 'index.php?Itemid=204', 'alias', 1, 201, 2, 0, 1, '', '{"aliasoptions":"204"}', @alpha_end + 2, @alpha_end + 3, 0, '*', 0);
 
-DELETE FROM vdtest_virtualdomains WHERE id = 1;
 INSERT INTO vdtest_virtualdomains (domain, menuid, template, template_style_id, params, language_roots, state)
 VALUES
   ('vd-alpha.ddev.site', 202, '', 0, '{}', '{"language_roots0":{"vdroot_menuid":201,"home_menuid":202}}', 1),

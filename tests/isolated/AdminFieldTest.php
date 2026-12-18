@@ -10,13 +10,16 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Form;
 use Joomla\CMS\Form\FormHelper;
 use Joomla\CMS\Help\Help;
+use Joomla\CMS\Installer\Installer;
 use Joomla\CMS\Language\Language;
 use Joomla\CMS\Object\CMSObject;
 use Joomla\CMS\Session\Session;
 use Joomla\CMS\Toolbar\Button\HelpButton;
 use Joomla\CMS\User\User;
 use Joomla\Database\DatabaseInterface;
+use Joomla\Database\DatabaseFactory;
 use Joomla\Registry\Registry;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\WithoutErrorHandler;
@@ -104,6 +107,143 @@ final class AdminFieldTest extends TestCase
         self::assertTrue($model->save(['id' => 99, 'template_style_id' => 0]), (string) $model->getError());
         $db->setQuery("SELECT template FROM $table WHERE id = 99");
         self::assertSame('', $db->loadResult());
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    #[WithoutErrorHandler]
+    public function testFreshSchemaCanSaveADomain(): void
+    {
+        self::bootAdministrator();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $sql = file_get_contents(dirname(__DIR__, 2) . '/com_virtualdomains/admin/sql/install.mysql.sql');
+        self::assertIsString($sql);
+        $sql = str_replace('CREATE TABLE IF NOT EXISTS', 'CREATE TEMPORARY TABLE', $sql, $replacements);
+        self::assertSame(1, $replacements);
+        $db->setQuery($sql)->execute();
+
+        self::assertSame(0, (int) $db->setQuery('SELECT COUNT(*) FROM #__virtualdomains')->loadResult());
+        $model = Factory::getApplication()->bootComponent('com_virtualdomains')->getMVCFactory()
+            ->createModel('Virtualdomain', 'Administrator', [
+                'ignore_request' => true,
+                'events_map' => ['save' => 'vd-regression-no-plugins'],
+            ]);
+        self::assertTrue($model->save([
+            'domain' => 'fresh.example',
+            'state' => 1,
+            'template_style_id' => 0,
+            'params' => ['sitename' => 'Fresh'],
+            'language_roots' => [['vdroot_menuid' => 201, 'home_menuid' => 202]],
+        ]), (string) $model->getError());
+
+        $row = $db->setQuery('SELECT * FROM #__virtualdomains WHERE domain = ' . $db->quote('fresh.example'))->loadObject();
+        self::assertNotNull($row);
+        self::assertSame(0, (int) $row->menuid);
+        self::assertSame(201, (int) json_decode($row->language_roots)[0]->vdroot_menuid);
+        self::assertSame(202, (int) json_decode($row->language_roots)[0]->home_menuid);
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    #[WithoutErrorHandler]
+    #[DataProvider('legacySchemaVersions')]
+    public function testInstallerCreatesFreshSchemaAndUpgradesLegacyData(string $version, bool $hasRoot): void
+    {
+        self::bootAdministrator();
+        $config = Factory::getConfig();
+        $prefix = 'vdi' . bin2hex(random_bytes(6)) . '_';
+        $db = (new DatabaseFactory())->getDriver($config->get('dbtype'), [
+            'host' => $config->get('host'),
+            'user' => $config->get('user'),
+            'password' => $config->get('password'),
+            'database' => $config->get('db'),
+            'prefix' => $prefix,
+        ]);
+        $names = ['schemas', 'virtualdomain', 'virtualdomains', 'virtualdomain_menu', 'virtualdomain_params'];
+        $existing = $db->getTableList();
+        foreach ($names as $name) {
+            self::assertNotContains($prefix . $name, $existing);
+        }
+
+        try {
+            $db->setQuery('CREATE TABLE #__schemas (extension_id INT NOT NULL PRIMARY KEY, version_id VARCHAR(32) NOT NULL)')->execute();
+            $installer = new Installer();
+            $installer->setDatabase($db);
+            if (property_exists($installer, '_db')) {
+                (new \ReflectionProperty($installer, '_db'))->setValue($installer, $db);
+            }
+            $installer->setPath('extension_root', dirname(__DIR__, 2) . '/com_virtualdomains/admin');
+            $manifest = simplexml_load_file(dirname(__DIR__, 2) . '/com_virtualdomains/com_virtualdomains.xml');
+            self::assertInstanceOf(\SimpleXMLElement::class, $manifest);
+            self::assertFalse(isset($manifest->scriptfile));
+            self::assertNotFalse($installer->parseSQLFiles($manifest->install->sql));
+            $installer->setSchemaVersion($manifest->update->schemas, 1);
+            self::assertSame('20261218', $db->setQuery('SELECT version_id FROM #__schemas WHERE extension_id = 1')->loadResult());
+            self::assertSame(0, (int) $db->setQuery('SELECT COUNT(*) FROM #__virtualdomains')->loadResult());
+            self::assertNotContains($prefix . 'virtualdomain', $db->getTableList());
+            self::assertSame(0, $installer->parseSchemaUpdates($manifest->update->schemas, 1));
+
+            $db->setQuery(
+                "INSERT INTO #__virtualdomains (domain, template, template_style_id, params) "
+                . "VALUES ('removed.example', '', 0, '{}')"
+            )->execute();
+            $db->setQuery('CREATE TABLE #__virtualdomain (id INT NOT NULL PRIMARY KEY)')->execute();
+            self::assertNotFalse($installer->parseSQLFiles($manifest->uninstall->sql));
+            self::assertNotContains($prefix . 'virtualdomains', $db->getTableList());
+            self::assertNotContains($prefix . 'virtualdomain', $db->getTableList());
+            self::assertNotFalse($installer->parseSQLFiles($manifest->install->sql));
+            self::assertSame(0, (int) $db->setQuery('SELECT COUNT(*) FROM #__virtualdomains')->loadResult());
+
+            $db->setQuery('DROP TABLE ' . $db->quoteName($prefix . 'virtualdomains'))->execute();
+            $db->setQuery('DELETE FROM #__schemas WHERE extension_id = 1')->execute();
+            $db->setQuery('INSERT INTO #__schemas VALUES (1, ' . $db->quote($version) . ')')->execute();
+            $db->setQuery(
+                'CREATE TABLE #__virtualdomain (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, domain VARCHAR(200) NOT NULL, '
+                . 'home TINYINT NOT NULL, menuid INT NOT NULL, template VARCHAR(100) NOT NULL, '
+                . 'template_style_id INT NOT NULL, viewlevel INT NOT NULL, params TEXT NOT NULL, '
+                . 'published TINYINT NOT NULL, '
+                . ($hasRoot ? 'checked_out INT NULL, checked_out_time DATETIME NULL, ' : 'checked_out INT NOT NULL, checked_out_time DATETIME NOT NULL, ')
+                . 'ordering INT NOT NULL' . ($hasRoot ? ', vdroot_menuid INT NULL' : '') . ')'
+            )->execute();
+            $db->setQuery(
+                "INSERT INTO #__virtualdomain VALUES (7, 'legacy.example', 1, 202, 'cassiopeia', 11, 1, "
+                . '\'{"sitename":"Legacy"}\', 1, 0, \'2001-01-01 00:00:00\', 0'
+                . ($hasRoot ? ', 201)' : ')')
+            )->execute();
+
+            $schemas = $manifest->update->schemas;
+            self::assertNotFalse($installer->parseSchemaUpdates($schemas, 1));
+            self::assertSame('20261218', $db->setQuery('SELECT version_id FROM #__schemas WHERE extension_id = 1')->loadResult());
+
+            $row = $db->setQuery('SELECT * FROM #__virtualdomains WHERE id = 7')->loadObject();
+            self::assertSame('legacy.example', $row->domain);
+            self::assertSame('cassiopeia', $row->template);
+            self::assertSame(11, (int) $row->template_style_id);
+            self::assertSame('Legacy', json_decode($row->params)->sitename);
+            self::assertSame(1, (int) $row->state);
+            $root = json_decode($row->language_roots)->language_roots0;
+            self::assertSame($hasRoot ? 201 : null, $root->vdroot_menuid);
+            self::assertSame(202, (int) $root->home_menuid);
+
+            $db->setQuery(
+                "INSERT INTO #__virtualdomains (domain, template, template_style_id, params) "
+                . "VALUES ('new.example', '', 0, '{}')"
+            )->execute();
+            self::assertSame(0, (int) $db->setQuery("SELECT menuid FROM #__virtualdomains WHERE domain = 'new.example'")->loadResult());
+            self::assertSame(0, $installer->parseSchemaUpdates($schemas, 1));
+        } finally {
+            foreach ($names as $name) {
+                $db->setQuery('DROP TABLE IF EXISTS ' . $db->quoteName($prefix . $name))->execute();
+            }
+        }
+    }
+
+    public static function legacySchemaVersions(): array
+    {
+        return [
+            'original legacy schema' => ['0.0.0', false],
+            'legacy schema with root' => ['20261209', true],
+        ];
     }
 
     #[RunInSeparateProcess]

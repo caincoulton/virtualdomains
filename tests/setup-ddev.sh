@@ -49,15 +49,6 @@ file_put_contents($path, $config);
 bash tests/build-package.sh
 ddev exec env HTTP_HOST=vd-regression.ddev.site php tests/.runtime/site/cli/joomla.php \
     extension:install --path=/var/www/html/tests/.runtime/pkg_virtualdomains.zip --no-interaction
-
-# The package currently installs its legacy schema on fresh Joomla installs.
-if [[ "$(ddev mysql -N -e "SHOW TABLES LIKE 'vdtest_virtualdomain'")" == 'vdtest_virtualdomain' ]]; then
-    echo "Applying the package's existing migrations to its fresh-install schema."
-    for migration in 20230522 20261209 20261210 20261211 20261215; do
-        sed 's/#__/vdtest_/g' "com_virtualdomains/admin/sql/updates/$migration.sql" | ddev mysql
-    done
-fi
-
 ddev exec php tests/.runtime/site/cli/joomla.php extension:install \
     --path=/var/www/html/tests/.runtime/fr.zip --no-interaction
 ddev mysql < tests/fixtures/site.sql

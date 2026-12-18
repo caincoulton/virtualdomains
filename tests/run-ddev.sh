@@ -3,6 +3,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+bash tests/test-clean-runner.sh
+
 if [[ ! -f tests/.runtime/setup-complete ]]; then
     echo "Run bash tests/setup-ddev.sh first." >&2
     exit 1
