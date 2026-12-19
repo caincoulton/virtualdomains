@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form>
-    <fieldset name="settings" label="Example">
+    <fieldset name="settings" label="Example" columns="col-12 col-lg-8">
         <field name="title" type="text" label="Title" filter="string" required="true" />
         <field name="options" type="subform" label="Options">
             <form>
@@ -10,5 +10,19 @@
                 </field>
             </form>
         </field>
+    </fieldset>
+    <fieldset name="first" label="First" tab="layout" tablabel="Layout"
+              columns="col-12 col-md-4 col-xl-3">
+        <field name="first_value" type="text" label="First value" />
+    </fieldset>
+    <fieldset name="second" label="Second" tab="layout" tablabel="Layout"
+              columns="col-12 col-md-8 col-xl-9">
+        <field name="second_value" type="text" label="Second value" />
+    </fieldset>
+    <fieldset name="third" label="Third" tab="layout" tablabel="Layout">
+        <field name="third_value" type="text" label="Third value" />
+    </fieldset>
+    <fieldset name="plain" label="Plain">
+        <field name="plain_value" type="text" label="Plain value" />
     </fieldset>
 </form>

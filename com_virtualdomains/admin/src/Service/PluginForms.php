@@ -52,6 +52,8 @@ final class PluginForms
 
             $fieldsets = [];
             $fields = [];
+            $tabs = [];
+            $ungrouped = [];
             foreach ($source->documentElement->childNodes as $fieldset) {
                 if (!$fieldset instanceof \DOMElement) {
                     continue;
@@ -68,6 +70,31 @@ final class PluginForms
                     $target->setAttribute($attribute->name, $attribute->value);
                 }
                 $target->setAttribute('name', 'vdplugin_' . strlen($name) . '_' . $name . '_' . $section);
+                if ($fieldset->hasAttribute('columns')) {
+                    $columns = preg_split('/\s+/', trim($fieldset->getAttribute('columns')));
+                    foreach ($columns as $column) {
+                        if (!preg_match('/\Acol(?:-(?:sm|md|lg|xl|xxl))?(?:-(?:[1-9]|1[0-2]|auto))?\z/', $column)) {
+                            throw new \UnexpectedValueException('Invalid Virtual Domains plugin columns: ' . $path);
+                        }
+                    }
+                    $target->setAttribute('columns', implode(' ', $columns));
+                }
+                if ($fieldset->hasAttribute('tab')) {
+                    $tab = $fieldset->getAttribute('tab');
+                    if (!preg_match('/^[a-z][a-z0-9_]*$/D', $tab)) {
+                        throw new \UnexpectedValueException('Invalid Virtual Domains plugin tab: ' . $path);
+                    }
+                    if (isset($ungrouped[$tab])) {
+                        throw new \UnexpectedValueException('Conflicting Virtual Domains plugin tab: ' . $path);
+                    }
+                    $tabs[$tab] = true;
+                    $target->setAttribute('tab', 'vdplugin_' . strlen($name) . '_' . $name . '_' . $tab);
+                } else {
+                    if (isset($tabs[$section])) {
+                        throw new \UnexpectedValueException('Conflicting Virtual Domains plugin tab: ' . $path);
+                    }
+                    $ungrouped[$section] = true;
+                }
                 foreach (['params', 'plugins', $name] as $group) {
                     $target = $target->appendChild($document->createElement('fields'));
                     $target->setAttribute('name', $group);

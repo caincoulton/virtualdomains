@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+    <fieldset name="identity" label="PLG_VIRTUALDOMAINS_MAIL_IDENTITY"
+              tab="mail" tablabel="PLG_VIRTUALDOMAINS_MAIL_SETTINGS">
+        <field name="fromname" type="text" label="PLG_VIRTUALDOMAINS_MAIL_FROM_NAME" filter="string" />
+        <field name="mailfrom" type="email" label="PLG_VIRTUALDOMAINS_MAIL_FROM_EMAIL" filter="string" validate="email" />
+        <field name="replytoname" type="text" label="PLG_VIRTUALDOMAINS_MAIL_REPLY_NAME" filter="string" />
+        <field name="replyto" type="email" label="PLG_VIRTUALDOMAINS_MAIL_REPLY_EMAIL" filter="string" validate="email" />
+    </fieldset>
+    <fieldset name="sending" label="PLG_VIRTUALDOMAINS_MAIL_SENDING" addruleprefix="Joomla\Plugin\Virtualdomains\Mail\Rule"
+              addfieldprefix="Joomla\Plugin\Virtualdomains\Mail\Field"
+              tab="mail" tablabel="PLG_VIRTUALDOMAINS_MAIL_SETTINGS">
+        <field name="mailonline" type="list" label="PLG_VIRTUALDOMAINS_MAIL_ONLINE" default="" validate="options">
+            <option value="">JOPTION_USE_DEFAULT</option>
+            <option value="1">JYES</option>
+            <option value="0">JNO</option>
+        </field>
+        <field name="mailer" type="list" label="PLG_VIRTUALDOMAINS_MAIL_TRANSPORT"
+               description="PLG_VIRTUALDOMAINS_MAIL_TRANSPORT_DESC" default="" validate="VirtualdomainsMailTransport"
+               message="PLG_VIRTUALDOMAINS_MAIL_TRANSPORT_INVALID">
+            <option value="">JOPTION_USE_DEFAULT</option>
+            <option value="mail">PLG_VIRTUALDOMAINS_MAIL_PHP</option>
+            <option value="sendmail">Sendmail</option>
+            <option value="smtp">SMTP</option>
+        </field>
+        <field name="sendmail" type="text" label="PLG_VIRTUALDOMAINS_MAIL_SENDMAIL" hint="/usr/sbin/sendmail" filter="string" showon="mailer:sendmail" />
+        <field name="smtphost" type="text" label="PLG_VIRTUALDOMAINS_MAIL_SMTP_HOST" filter="string" showon="mailer:smtp" />
+        <field name="smtpport" type="number" label="PLG_VIRTUALDOMAINS_MAIL_SMTP_PORT" hint="25" min="1" max="65535" filter="integer" showon="mailer:smtp" />
+        <field name="smtpsecure" type="list" label="PLG_VIRTUALDOMAINS_MAIL_SMTP_SECURITY" validate="options" showon="mailer:smtp">
+            <option value="none">JNONE</option>
+            <option value="ssl">SSL</option>
+            <option value="tls">TLS</option>
+        </field>
+        <field name="smtpauth" type="radio" layout="joomla.form.field.radio.switcher" label="PLG_VIRTUALDOMAINS_MAIL_SMTP_AUTH" default="0" validate="options" showon="mailer:smtp">
+            <option value="0">JNO</option>
+            <option value="1">JYES</option>
+        </field>
+        <field name="smtpuser" type="text" label="PLG_VIRTUALDOMAINS_MAIL_SMTP_USER" filter="string" autocomplete="off" showon="mailer:smtp[AND]smtpauth:1" />
+        <field name="smtppass" type="password" label="PLG_VIRTUALDOMAINS_MAIL_SMTP_PASSWORD"
+               description="PLG_VIRTUALDOMAINS_MAIL_PASSWORD_DESC" filter="raw" autocomplete="off" showon="mailer:smtp[AND]smtpauth:1" />
+        <field name="testmail" type="VirtualdomainsMailTest" label="PLG_VIRTUALDOMAINS_MAIL_TEST_ACTION" filter="unset" />
+    </fieldset>
+</form>

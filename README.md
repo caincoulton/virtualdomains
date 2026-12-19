@@ -380,6 +380,12 @@ values. Existing values and helper consumers continue to work while the
 plugin is disabled. Domain configuration plugins are documented in
 [Plugin extensibility](docs/PLUGIN-EXTENSIBILITY.md).
 
+The bundled **Virtual Domains - Mail** and **Virtual Domains - Metadata**
+plugins apply per-domain mail and metadata overrides. Existing settings are
+migrated on upgrade. The plugins are enabled on first installation and retain
+their enabled state on updates. SMTP passwords are stored with domain settings
+and included in configuration exports; protect those files.
+
 Template configuration values can be accessed using:
 
 ```php

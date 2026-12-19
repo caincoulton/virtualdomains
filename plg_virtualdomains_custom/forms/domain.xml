@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form>
-    <fieldset name="custom" label="PLG_VIRTUALDOMAINS_CUSTOM">
+    <fieldset name="custom" label="PLG_VIRTUALDOMAINS_CUSTOM" columns="col-12 col-lg-9">
         <field name="present" type="hidden" default="1" filter="integer" />
         <field name="rows" type="subform" label="PLG_VIRTUALDOMAINS_CUSTOM_ROWS"
             description="PLG_VIRTUALDOMAINS_CUSTOM_ROWS_DESC" multiple="true" buttons="add,remove">

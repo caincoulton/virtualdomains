@@ -24,6 +24,18 @@
         "category": "virtualdomains",
         "projectPath": "./plg_virtualdomains_custom",
         "enabled": true
+    },{
+        "name": "mail",
+        "type": "plugin",
+        "category": "virtualdomains",
+        "projectPath": "./plg_virtualdomains_mail",
+        "enabled": true
+    },{
+        "name": "metadata",
+        "type": "plugin",
+        "category": "virtualdomains",
+        "projectPath": "./plg_virtualdomains_metadata",
+        "enabled": true
     }],
 	"emails": [],
 	"watch": {
@@ -43,7 +55,9 @@
             "com_virtualdomains",
 			"lib_virtualdomains",
             "plg_system_virtualdomains",
-            "plg_virtualdomains_custom"
+            "plg_virtualdomains_custom",
+            "plg_virtualdomains_mail",
+            "plg_virtualdomains_metadata"
         ],
 		"output": "./dist"
 	}

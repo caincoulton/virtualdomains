@@ -2,7 +2,7 @@
 <extension type="package" method="upgrade">
     <name>Virtual Domains</name>
     <packagename>virtualdomains</packagename>
-    <version>6.2.0</version>
+    <version>6.3.0</version>
     <creationDate>February 2022</creationDate>
     <url>https://github.com/caincoulton/virtualdomains</url>
     <copyright>Copyright (C) 2008 Open Source Matters. All rights reserved.</copyright>
@@ -17,6 +17,8 @@
         <file type="library"  id="virtualdomains">lib_virtualdomains.zip</file>
         <file type="plugin" id="virtualdomains" group="system">plg_system_virtualdomains.zip</file>
         <file type="plugin" id="custom" group="virtualdomains">plg_virtualdomains_custom.zip</file>
+        <file type="plugin" id="mail" group="virtualdomains">plg_virtualdomains_mail.zip</file>
+        <file type="plugin" id="metadata" group="virtualdomains">plg_virtualdomains_metadata.zip</file>
     </files>
     
     <updateservers>

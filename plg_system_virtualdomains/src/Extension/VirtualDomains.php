@@ -10,6 +10,7 @@ use Joomla\CMS\Language\LanguageHelper;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\CMS\Router\SiteRouter;
+use Joomla\Event\Event;
 use Joomla\Event\SubscriberInterface;
 use Joomla\Plugin\System\VirtualDomains\Routing\VirtualDomainRule;
 use VirtualDomains\Internal\Menu\MenuRepository;
@@ -86,6 +87,7 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
         $this->applyConfiguration($domain);
 
         PluginHelper::importPlugin('virtualdomains');
+        $app->getDispatcher()->dispatch('onVirtualDomainReady', new Event('onVirtualDomainReady'));
     }
 
     /**
@@ -137,13 +139,7 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
     {
         $config = Factory::getConfig();
 
-        $options = [
-            'MetaDesc',
-            'robots',
-            'sitename',
-            'mailfrom',
-            'fromname'
-        ];
+        $options = ['sitename'];
 
         // Specific overrides
         $domainParams = json_decode($domain->params);

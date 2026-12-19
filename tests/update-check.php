@@ -78,6 +78,9 @@ try {
         'UPDATE #__update_sites SET location = ' . $db->quote($base . '.xml')
         . ', last_check_timestamp = 0 WHERE update_site_id = ' . (int) $site->update_site_id
     )->execute();
+    $db->setQuery(
+        "UPDATE #__extensions SET enabled = 0 WHERE type = 'plugin' AND folder = 'virtualdomains' AND element = 'mail'"
+    )->execute();
 
     Updater::getInstance()->findUpdates($packageId, 0);
     $update = $db->setQuery(
@@ -103,6 +106,12 @@ try {
         (int) $db->setQuery("SELECT COUNT(*) FROM #__virtualdomains WHERE domain = 'fresh.example'")->loadResult() === 1,
         'Domain configuration was lost during update'
     );
+    $pluginStates = $db->setQuery(
+        "SELECT element, enabled FROM #__extensions WHERE type = 'plugin' AND folder = 'virtualdomains' AND element IN ('mail', 'metadata')"
+    )->loadAssocList('element');
+    requireUpdateCheck(isset($pluginStates['mail'], $pluginStates['metadata']), 'Domain override plugins were lost during update');
+    requireUpdateCheck((int) $pluginStates['mail']['enabled'] === 0, 'Update re-enabled a disabled Mail plugin');
+    requireUpdateCheck((int) $pluginStates['metadata']['enabled'] === 1, 'Update disabled the Metadata plugin');
     $currentSites = (int) $db->setQuery(
         'SELECT COUNT(*) FROM #__update_sites AS s'
         . ' INNER JOIN #__update_sites_extensions AS e ON s.update_site_id = e.update_site_id'

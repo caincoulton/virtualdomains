@@ -69,9 +69,35 @@ final class AdminFieldTest extends TestCase
             'email' => $username . '@example.invalid', 'groups' => [8], 'block' => 0,
         ];
         self::assertTrue($user->bind($details), (string) $user->getError());
+        $mailPlugin = $db->setQuery(
+            "SELECT extension_id, enabled FROM #__extensions WHERE type = 'plugin' AND folder = 'virtualdomains' AND element = 'mail'"
+        )->loadObject();
+        self::assertNotNull($mailPlugin);
+        $exampleId = (int) $db->setQuery(
+            "SELECT extension_id FROM #__extensions WHERE type = 'plugin' AND folder = 'virtualdomains' AND element = 'example'"
+        )->loadResult();
+        self::assertSame(0, $exampleId, 'The example plugin must not already be installed.');
+        $installer = new Installer();
+        $installer->setDatabase($db);
         $curl = null;
+        $managerCurl = null;
+        $manager = null;
         $file = false;
+        $mailpit = null;
+        $managerMailpit = null;
         try {
+            self::assertTrue($installer->install(dirname(__DIR__) . '/fixtures/example-plugin'));
+            $exampleId = (int) $db->setQuery(
+                "SELECT extension_id FROM #__extensions WHERE type = 'plugin' AND folder = 'virtualdomains' AND element = 'example'"
+            )->loadResult();
+            self::assertGreaterThan(0, $exampleId);
+            $db->setQuery('UPDATE #__extensions SET enabled = 1 WHERE extension_id = ' . $exampleId)->execute();
+            $db->setQuery('UPDATE #__extensions SET enabled = 1 WHERE extension_id = ' . (int) $mailPlugin->extension_id)->execute();
+            Factory::getCache('com_plugins')->clean();
+            sleep(3);
+            $mailpit = curl_init('http://127.0.0.1:8025/api/v1/search?query=' . rawurlencode('to:' . $username . '@example.invalid'));
+            self::assertNotFalse($mailpit);
+            curl_setopt_array($mailpit, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10]);
             self::assertTrue($user->save(), (string) $user->getError());
             $curl = curl_init();
             self::assertNotFalse($curl);
@@ -93,17 +119,18 @@ final class AdminFieldTest extends TestCase
              * @param array|null $post Optional form data.
              * @return string Response body.
              */
-            $request = static function (string $url, ?array $post = null) use ($curl): string {
-                curl_setopt($curl, CURLOPT_URL, $url);
+            $request = static function (string $url, ?array $post = null, $handle = null) use ($curl): string {
+                $handle = $handle ?? $curl;
+                curl_setopt($handle, CURLOPT_URL, $url);
                 if ($post === null) {
-                    curl_setopt($curl, CURLOPT_HTTPGET, true);
+                    curl_setopt($handle, CURLOPT_HTTPGET, true);
                 } else {
-                    curl_setopt($curl, CURLOPT_POST, true);
-                    curl_setopt($curl, CURLOPT_POSTFIELDS, $post);
+                    curl_setopt($handle, CURLOPT_POST, true);
+                    curl_setopt($handle, CURLOPT_POSTFIELDS, $post);
                 }
-                $body = curl_exec($curl);
-                self::assertNotFalse($body, curl_error($curl));
-                self::assertSame(200, curl_getinfo($curl, CURLINFO_RESPONSE_CODE));
+                $body = curl_exec($handle);
+                self::assertNotFalse($body, curl_error($handle));
+                self::assertSame(200, curl_getinfo($handle, CURLINFO_RESPONSE_CODE));
                 return $body;
             };
             /**
@@ -157,6 +184,118 @@ final class AdminFieldTest extends TestCase
             self::assertLessThan($positions['tools'], $positions['options']);
             self::assertLessThan($positions['help'], $positions['tools']);
 
+            $edit = $request($base . '?option=com_virtualdomains&task=virtualdomain.add');
+            self::assertTrue($document->loadHTML($edit, LIBXML_NOERROR | LIBXML_NOWARNING));
+            $xpath = new \DOMXPath($document);
+            self::assertSame(1, $xpath->query('//*[@id="details"]//input[@name="jform[params][sitename]"]')->length);
+            self::assertSame(1, $xpath->query('//fieldset[.//input[@name="jform[params][sitename]"]]/preceding-sibling::fieldset[1][.//input[@name="jform[domain]"]]')->length);
+            self::assertSame(0, $xpath->query('//*[@id="siteconfig"]')->length);
+            $mailTab = '//*[@id="vdplugin_4_mail_mail"]';
+            self::assertSame(1, $xpath->query($mailTab)->length);
+            self::assertSame(1, $xpath->query($mailTab . '//div[contains(concat(" ", normalize-space(@class), " "), " col-md-6 ")]/fieldset[legend="Identity" and .//input[@name="jform[params][plugins][mail][fromname]"]]')->length);
+            self::assertSame(1, $xpath->query($mailTab . '//div[contains(concat(" ", normalize-space(@class), " "), " col-md-6 ")]/fieldset[legend="Mail Sending" and .//select[@name="jform[params][plugins][mail][mailer]"]]')->length);
+            $exampleTab = '//*[@id="vdplugin_7_example_layout"]';
+            self::assertSame(1, $xpath->query($exampleTab . '//div[@class="row"]/div[@class="col-12 col-md-4 col-xl-3"]/fieldset[legend="First" and .//input[@name="jform[params][plugins][example][first_value]"]]')->length);
+            self::assertSame(1, $xpath->query($exampleTab . '//div[@class="row"]/div[@class="col-12 col-md-8 col-xl-9"]/fieldset[legend="Second" and .//input[@name="jform[params][plugins][example][second_value]"]]')->length);
+            self::assertSame(1, $xpath->query($exampleTab . '//div[@class="row"]/div[@class="col-md-6"]/fieldset[legend="Third" and .//input[@name="jform[params][plugins][example][third_value]"]]')->length);
+            $standalone = '//*[@id="vdplugin_7_example_settings"]';
+            self::assertSame(1, $xpath->query($standalone . '//div[@class="row"]/div[@class="col-12 col-lg-8"]/fieldset[not(legend) and .//input[@name="jform[params][plugins][example][title]"]]')->length);
+            self::assertSame(1, $xpath->query('//*[@id="vdplugin_7_example_plain"]/fieldset[not(legend) and .//input[@name="jform[params][plugins][example][plain_value]"]]')->length);
+            foreach (['sendmail' => 'sendmail', 'smtphost' => 'smtp', 'smtpport' => 'smtp',
+                'smtpsecure' => 'smtp', 'smtpauth' => 'smtp', 'smtpuser' => 'smtp', 'smtppass' => 'smtp'] as $field => $transport) {
+                $nodes = $xpath->query($mailTab . '//*[@name="jform[params][plugins][mail][' . $field . ']"]/ancestor::*[@data-showon][1]');
+                self::assertSame(1, $nodes->length, $field);
+                $condition = json_decode($nodes->item(0)->getAttribute('data-showon'), true, 512, JSON_THROW_ON_ERROR);
+                self::assertSame('jform[params][plugins][mail][mailer]', $condition[0]['field']);
+                self::assertSame([$transport], $condition[0]['values']);
+                self::assertSame('=', $condition[0]['sign']);
+                if (in_array($field, ['smtpuser', 'smtppass'], true)) {
+                    self::assertSame('jform[params][plugins][mail][smtpauth]', $condition[1]['field']);
+                    self::assertSame(['1'], $condition[1]['values']);
+                    self::assertSame('AND', $condition[1]['op']);
+                }
+            }
+            self::assertSame(2, $xpath->query($mailTab . '//input[@type="radio" and @name="jform[params][plugins][mail][smtpauth]"]')->length);
+            self::assertSame(0, $xpath->query($mailTab . '//input[@name="jform[params][plugins][mail][smtphost]" and @placeholder]')->length);
+            self::assertSame(1, $xpath->query($mailTab . '//button[@id="vd-mail-test" and @type="button"]')->length);
+
+            $testButton = $xpath->query('//button[@id="vd-mail-test"]')->item(0);
+            $token = $testButton->getAttribute('data-token');
+            self::assertNotSame('', $token);
+            $testUrl = $base . '?option=com_ajax&plugin=virtualdomainsmail&group=virtualdomains&format=json';
+            $rejectedMail = json_decode($request($testUrl, ['mail[mailer]' => 'smtp']), true, 512, JSON_THROW_ON_ERROR);
+            self::assertFalse($rejectedMail['success']);
+            $missingMail = json_decode($request($testUrl, [$token => '1']), true, 512, JSON_THROW_ON_ERROR);
+            self::assertFalse($missingMail['success']);
+            $invalidMail = json_decode($request($testUrl, [$token => '1', 'mail[mailer]' => 'smtp']), true, 512, JSON_THROW_ON_ERROR);
+            self::assertFalse($invalidMail['success']);
+            $disabledMail = json_decode($request($testUrl, [
+                $token => '1', 'mail[mailer]' => 'smtp', 'mail[smtphost]' => '127.0.0.1',
+                'mail[smtpport]' => '1025', 'mail[smtpsecure]' => 'none', 'mail[smtpauth]' => '0',
+                'mail[mailonline]' => '0',
+            ]), true, 512, JSON_THROW_ON_ERROR);
+            self::assertFalse($disabledMail['success']);
+            $testMail = json_decode($request($testUrl, [
+                $token => '1', 'mail[mailer]' => 'smtp', 'mail[smtphost]' => '127.0.0.1',
+                'mail[smtpport]' => '1025', 'mail[smtpsecure]' => 'none', 'mail[smtpauth]' => '0',
+                'mail[mailonline]' => '1', 'mail[mailfrom]' => 'domain-sender@example.invalid',
+                'mail[fromname]' => 'Domain test sender', 'mail[replyto]' => 'domain-reply@example.invalid',
+            ]), true, 512, JSON_THROW_ON_ERROR);
+            self::assertTrue($testMail['success'], $testMail['message'] ?? '');
+            self::assertSame('success', $testMail['data'][0]['type']);
+            self::assertStringContainsString($username . '@example.invalid', $testMail['data'][0]['message']);
+            $captured = curl_exec($mailpit);
+            self::assertNotFalse($captured, curl_error($mailpit));
+            $messages = array_values(array_filter(
+                json_decode($captured, true, 512, JSON_THROW_ON_ERROR)['messages'],
+                static fn ($message) => ($message['From']['Address'] ?? '') === 'domain-sender@example.invalid'
+            ));
+            self::assertCount(1, $messages);
+            self::assertSame('domain-sender@example.invalid', $messages[0]['From']['Address']);
+            self::assertSame($username . '@example.invalid', $messages[0]['To'][0]['Address']);
+            self::assertSame('domain-reply@example.invalid', $messages[0]['ReplyTo'][0]['Address']);
+
+            $managerName = 'vd-manager-' . bin2hex(random_bytes(6));
+            $managerPassword = bin2hex(random_bytes(16)) . 'aA1!';
+            $manager = new User();
+            $managerDetails = [
+                'name' => 'Manager test', 'username' => $managerName,
+                'password' => $managerPassword, 'password2' => $managerPassword,
+                'email' => $managerName . '@example.invalid', 'groups' => [6], 'block' => 0,
+            ];
+            self::assertTrue($manager->bind($managerDetails), (string) $manager->getError());
+            $managerMailpit = curl_init('http://127.0.0.1:8025/api/v1/search?query=' . rawurlencode('to:' . $managerName . '@example.invalid'));
+            self::assertNotFalse($managerMailpit);
+            curl_setopt_array($managerMailpit, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10]);
+            self::assertTrue($manager->save(), (string) $manager->getError());
+            $managerCurl = curl_init();
+            self::assertNotFalse($managerCurl);
+            curl_setopt_array($managerCurl, [
+                CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
+                CURLOPT_COOKIEFILE => '', CURLOPT_TIMEOUT => 30,
+            ]);
+            $managerLogin = $hidden($request($base, null, $managerCurl), '//form[@id="form-login"]');
+            $managerLogin['username'] = $managerName;
+            $managerLogin['passwd'] = $managerPassword;
+            $managerHome = $request($base, $managerLogin, $managerCurl);
+            self::assertStringNotContainsString('id="form-login"', $managerHome);
+            $managerArticles = $request($base . '?option=com_content&view=articles', null, $managerCurl);
+            self::assertTrue($document->loadHTML($managerArticles, LIBXML_NOERROR | LIBXML_NOWARNING));
+            $managerXpath = new \DOMXPath($document);
+            self::assertSame(0, $managerXpath->query('//button[@id="vd-mail-test"]')->length);
+            $managerToken = $managerXpath->query('//input[@type="hidden" and @value="1" and string-length(@name)=32]')->item(0);
+            self::assertNotNull($managerToken, implode(', ', array_map(
+                static fn ($node) => $node->getAttribute('name'),
+                iterator_to_array($managerXpath->query('//input[@type="hidden"]'))
+            )));
+            $deniedMail = json_decode($request($testUrl, [
+                $managerToken->getAttribute('name') => '1', 'mail[mailer]' => 'smtp',
+                'mail[smtphost]' => '127.0.0.1', 'mail[smtpport]' => '1025',
+                'mail[smtpsecure]' => 'none', 'mail[smtpauth]' => '0',
+            ], $managerCurl), true, 512, JSON_THROW_ON_ERROR);
+            self::assertFalse($deniedMail['success']);
+
             $tools = $request($base . '?option=com_virtualdomains&view=tools');
             self::assertTrue($document->loadHTML($tools, LIBXML_NOERROR | LIBXML_NOWARNING));
             $xpath = new \DOMXPath($document);
@@ -177,14 +316,51 @@ final class AdminFieldTest extends TestCase
             self::assertStringContainsString('Domain already exists', $result);
             self::assertStringContainsString('name="transfer_file"', $result);
         } finally {
+            if ($exampleId > 0) {
+                self::assertNotFalse($installer->uninstall('plugin', $exampleId));
+            }
+            $db->setQuery('UPDATE #__extensions SET enabled = ' . (int) $mailPlugin->enabled
+                . ' WHERE extension_id = ' . (int) $mailPlugin->extension_id)->execute();
+            Factory::getCache('com_plugins')->clean();
             if ($curl !== null && $curl !== false) {
                 curl_close($curl);
+            }
+            if ($managerCurl !== null && $managerCurl !== false) {
+                curl_close($managerCurl);
             }
             if ($file !== false && is_file($file)) {
                 unlink($file);
             }
             if ($user->id) {
                 self::assertTrue($user->delete(), (string) $user->getError());
+            }
+            if ($manager !== null && $manager->id) {
+                self::assertTrue($manager->delete(), (string) $manager->getError());
+            }
+            foreach ([[$mailpit, $username], [$managerMailpit, $managerName ?? '']] as [$capture, $recipient]) {
+                if ($capture === null || $capture === false) {
+                    continue;
+                }
+                $captured = curl_exec($capture);
+                self::assertNotFalse($captured, curl_error($capture));
+                $messages = json_decode($captured, true, 512, JSON_THROW_ON_ERROR)['messages'];
+                $ids = [];
+                foreach ($messages as $message) {
+                    if (($message['To'][0]['Address'] ?? '') === $recipient . '@example.invalid') {
+                        $ids[] = $message['ID'];
+                    }
+                }
+                if ($ids) {
+                    curl_setopt_array($capture, [
+                        CURLOPT_URL => 'http://127.0.0.1:8025/api/v1/messages',
+                        CURLOPT_CUSTOMREQUEST => 'DELETE',
+                        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+                        CURLOPT_POSTFIELDS => json_encode(['IDs' => $ids], JSON_THROW_ON_ERROR),
+                    ]);
+                    self::assertNotFalse(curl_exec($capture), curl_error($capture));
+                    self::assertSame(200, curl_getinfo($capture, CURLINFO_RESPONSE_CODE));
+                }
+                curl_close($capture);
             }
         }
     }
@@ -234,6 +410,26 @@ final class AdminFieldTest extends TestCase
         $invalid = json_decode($export, true, 512, JSON_THROW_ON_ERROR);
         self::assertArrayNotHasKey('custom_config', $invalid['domains'][0]);
         self::assertArrayNotHasKey('legacy_home', $invalid['domains'][0]);
+        $older = $invalid;
+        $older['domains'][0]['params']['fromname'] = 'Legacy sender';
+        $older['domains'][0]['params']['mailfrom'] = 'legacy@example.test';
+        $older['domains'][0]['params']['metadesc'] = 'Legacy description';
+        $older['domains'][0]['params']['robots'] = 'noindex, follow';
+        self::assertSame(1, $transfer->import(json_encode($older, JSON_THROW_ON_ERROR)));
+        $migrated = json_decode($db->setQuery("SELECT params FROM $domains")->loadResult());
+        self::assertSame('Legacy sender', $migrated->plugins->mail->fromname);
+        self::assertSame('legacy@example.test', $migrated->plugins->mail->mailfrom);
+        self::assertSame('Legacy description', $migrated->plugins->metadata->metadesc);
+        self::assertSame('noindex, follow', $migrated->plugins->metadata->robots);
+        self::assertObjectNotHasProperty('fromname', $migrated);
+        $db->setQuery("DELETE FROM $domains")->execute();
+        $older['domains'][0]['params']['plugins']['mail']['fromname'] = 'Different sender';
+        try {
+            $transfer->import(json_encode($older, JSON_THROW_ON_ERROR));
+            self::fail('Conflicting imported settings must not be overwritten.');
+        } catch (\UnexpectedValueException $exception) {
+            self::assertStringContainsString('Conflicting Virtual Domain setting', $exception->getMessage());
+        }
         $invalid['domains'][] = $invalid['domains'][0];
         $invalid['domains'][1]['domain'] = 'another.example';
         $invalid['domains'][1]['language_roots']['root']['home_menuid']['path'] = 'missing';
@@ -456,7 +652,7 @@ final class AdminFieldTest extends TestCase
             self::assertFalse(isset($manifest->scriptfile));
             self::assertNotFalse($installer->parseSQLFiles($manifest->install->sql));
             $installer->setSchemaVersion($manifest->update->schemas, 1);
-            self::assertSame('20261220', $db->setQuery('SELECT version_id FROM #__schemas WHERE extension_id = 1')->loadResult());
+            self::assertSame('20261221', $db->setQuery('SELECT version_id FROM #__schemas WHERE extension_id = 1')->loadResult());
             self::assertSame(0, (int) $db->setQuery('SELECT COUNT(*) FROM #__virtualdomains')->loadResult());
             self::assertNotContains($prefix . 'virtualdomain', $db->getTableList());
             self::assertSame(0, $installer->parseSchemaUpdates($manifest->update->schemas, 1));
@@ -485,13 +681,13 @@ final class AdminFieldTest extends TestCase
             )->execute();
             $db->setQuery(
                 "INSERT INTO #__virtualdomain VALUES (7, 'legacy.example', 1, 202, 'cassiopeia', 11, 1, "
-                . '\'{"sitename":"Legacy"}\', 1, 0, \'2001-01-01 00:00:00\', 0'
+                . '\'{"sitename":"Legacy","fromname":"Legacy sender","mailfrom":"legacy@example.test","metadesc":"Legacy description","robots":"noindex, follow"}\', 1, 0, \'2001-01-01 00:00:00\', 0'
                 . ($hasRoot ? ', 201)' : ')')
             )->execute();
 
             $schemas = $manifest->update->schemas;
             self::assertNotFalse($installer->parseSchemaUpdates($schemas, 1));
-            self::assertSame('20261220', $db->setQuery('SELECT version_id FROM #__schemas WHERE extension_id = 1')->loadResult());
+            self::assertSame('20261221', $db->setQuery('SELECT version_id FROM #__schemas WHERE extension_id = 1')->loadResult());
 
             $row = $db->setQuery('SELECT * FROM #__virtualdomains WHERE id = 7')->loadObject();
             self::assertObjectNotHasProperty('custom_config', $row);
@@ -501,6 +697,13 @@ final class AdminFieldTest extends TestCase
             self::assertSame('cassiopeia', $row->template);
             self::assertSame(11, (int) $row->template_style_id);
             self::assertSame('Legacy', json_decode($row->params)->sitename);
+            $params = json_decode($row->params);
+            self::assertSame('Legacy sender', $params->plugins->mail->fromname);
+            self::assertSame('legacy@example.test', $params->plugins->mail->mailfrom);
+            self::assertSame('Legacy description', $params->plugins->metadata->metadesc);
+            self::assertSame('noindex, follow', $params->plugins->metadata->robots);
+            self::assertObjectNotHasProperty('fromname', $params);
+            self::assertObjectNotHasProperty('metadesc', $params);
             self::assertObjectNotHasProperty('_legacy_menuid', json_decode($row->params));
             self::assertSame(1, (int) $row->state);
             $root = json_decode($row->language_roots)->language_roots0;
@@ -578,6 +781,57 @@ final class AdminFieldTest extends TestCase
                 $db->setQuery('DROP TABLE IF EXISTS ' . $db->quoteName($prefix . $name))->execute();
             }
         }
+    }
+
+    /**
+     * Verify plugin settings migration is guarded and retryable.
+     *
+     * @return void
+     */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    #[WithoutErrorHandler]
+    public function testPluginSettingsMigrationRejectsConflictsBeforeChangingData(): void
+    {
+        self::bootAdministrator();
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $db->setQuery('CREATE TEMPORARY TABLE #__schemas (extension_id INT PRIMARY KEY, version_id VARCHAR(32) NOT NULL)')->execute();
+        $db->setQuery('CREATE TEMPORARY TABLE #__virtualdomains (id INT PRIMARY KEY, params TEXT NOT NULL)')->execute();
+        $db->setQuery("INSERT INTO #__schemas VALUES (1, '20261220')")->execute();
+        $first = '{"sitename":"Keep","fromname":"Sender","mailfrom":"sender@example.test","metadesc":"Description","robots":"noindex, follow","plugins":{"custom":{"colour":"blue"}}}';
+        $db->setQuery('INSERT INTO #__virtualdomains VALUES (1, ' . $db->quote($first) . '), (2, ' . $db->quote('{}') . ')')->execute();
+        $installer = new Installer();
+        $installer->setDatabase($db);
+        if (property_exists($installer, '_db')) {
+            (new \ReflectionProperty($installer, '_db'))->setValue($installer, $db);
+        }
+        $installer->setPath('extension_root', dirname(__DIR__, 2) . '/com_virtualdomains/admin');
+        $manifest = simplexml_load_file(dirname(__DIR__, 2) . '/com_virtualdomains/com_virtualdomains.xml');
+        self::assertInstanceOf(\SimpleXMLElement::class, $manifest);
+        $schemas = $manifest->update->schemas;
+
+        foreach ([
+            '{',
+            '{"fromname":"Old","plugins":{"mail":{"fromname":"Different"}}}',
+            '{"metadesc":"Old","plugins":{"metadata":"invalid"}}',
+        ] as $invalid) {
+            $db->setQuery('UPDATE #__virtualdomains SET params = ' . $db->quote($invalid) . ' WHERE id = 2')->execute();
+            self::assertFalse($installer->parseSchemaUpdates($schemas, 1));
+            self::assertSame($first, $db->setQuery('SELECT params FROM #__virtualdomains WHERE id = 1')->loadResult());
+            self::assertSame($invalid, $db->setQuery('SELECT params FROM #__virtualdomains WHERE id = 2')->loadResult());
+            self::assertSame('20261220', $db->setQuery('SELECT version_id FROM #__schemas WHERE extension_id = 1')->loadResult());
+        }
+        $db->setQuery("UPDATE #__virtualdomains SET params = '{}' WHERE id = 2")->execute();
+        self::assertNotFalse($installer->parseSchemaUpdates($schemas, 1));
+        $params = json_decode($db->setQuery('SELECT params FROM #__virtualdomains WHERE id = 1')->loadResult());
+        self::assertSame('Keep', $params->sitename);
+        self::assertSame('blue', $params->plugins->custom->colour);
+        self::assertSame('Sender', $params->plugins->mail->fromname);
+        self::assertSame('sender@example.test', $params->plugins->mail->mailfrom);
+        self::assertSame('Description', $params->plugins->metadata->metadesc);
+        self::assertSame('noindex, follow', $params->plugins->metadata->robots);
+        self::assertObjectNotHasProperty('mailfrom', $params);
+        self::assertSame(0, $installer->parseSchemaUpdates($schemas, 1));
     }
 
     /**

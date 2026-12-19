@@ -111,7 +111,7 @@ final class DomainTransfer
             $records[] = (object) [
                 'domain' => $domain['domain'],
                 'state' => $domain['state'],
-                'params' => $this->encodeJson($document->domains[$index]->params, 'params', false),
+                'params' => $this->encodeJson($this->migrateLegacyParams($document->domains[$index]->params), 'params', false),
                 'language_roots' => $languageRoots,
                 'template_style_id' => $style ? (int) $style->id : 0,
                 'template' => $style ? $style->template : '',
@@ -141,6 +141,44 @@ final class DomainTransfer
         }
 
         return count($records);
+    }
+
+    /**
+     * Move settings from older exports into their plugin namespaces.
+     *
+     * @param mixed $params Decoded domain parameters.
+     * @return mixed Migrated parameters.
+     */
+    private function migrateLegacyParams(mixed $params): mixed
+    {
+        if (!is_object($params)) {
+            return $params;
+        }
+        foreach (['fromname' => 'mail', 'mailfrom' => 'mail', 'metadesc' => 'metadata', 'robots' => 'metadata'] as $name => $plugin) {
+            if (!property_exists($params, $name)) {
+                continue;
+            }
+            if (!property_exists($params, 'plugins')) {
+                $params->plugins = new \stdClass();
+            }
+            if (!is_object($params->plugins)) {
+                throw new \UnexpectedValueException('Invalid Virtual Domain plugin configuration.');
+            }
+            if (!property_exists($params->plugins, $plugin)) {
+                $params->plugins->$plugin = new \stdClass();
+            }
+            $settings = $params->plugins->$plugin;
+            if (!is_object($settings)) {
+                throw new \UnexpectedValueException('Invalid Virtual Domain plugin namespace: ' . $plugin);
+            }
+            if (property_exists($settings, $name) && $settings->$name !== $params->$name) {
+                throw new \UnexpectedValueException('Conflicting Virtual Domain setting: ' . $name);
+            }
+            $settings->$name = $params->$name;
+            unset($params->$name);
+        }
+
+        return $params;
     }
 
     /**

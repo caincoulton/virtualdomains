@@ -52,6 +52,8 @@ foreach ([
     ['library', 'virtualdomains', ''],
     ['plugin', 'virtualdomains', 'system'],
     ['plugin', 'custom', 'virtualdomains'],
+    ['plugin', 'mail', 'virtualdomains'],
+    ['plugin', 'metadata', 'virtualdomains'],
 ] as [$type, $element, $folder]) {
     $query = $db->getQuery(true)
         ->select('COUNT(*)')
@@ -61,6 +63,15 @@ foreach ([
         ->where($db->quoteName('folder') . ' = ' . $db->quote($folder));
     $count = (int) $db->setQuery($query)->loadResult();
     requireCheck($count === ($removed ? 0 : 1), "Unexpected $type registration count: $count");
+}
+
+if (!$removed) {
+    foreach (['mail', 'metadata'] as $element) {
+        $enabled = $db->setQuery(
+            "SELECT enabled FROM #__extensions WHERE type = 'plugin' AND folder = 'virtualdomains' AND element = " . $db->quote($element)
+        )->loadResult();
+        requireCheck((int) $enabled === 1, "The $element plugin was not enabled on installation");
+    }
 }
 
 $tables = $db->getTableList();

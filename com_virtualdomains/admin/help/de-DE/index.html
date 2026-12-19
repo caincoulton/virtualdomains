@@ -75,8 +75,9 @@
 <li><strong>Domainname und Status:</strong> eingehender Hostname und Veröffentlichungsstatus.</li>
 <li><strong>Website-Struktur:</strong> ein oder mehrere Wurzel-/Startseitenpaare. Beide müssen veröffentlichte Website-Menüeinträge sein; die Startseite muss unter der gewählten Wurzel liegen, nicht unter einer anderen verschachtelten Wurzel.</li>
 <li><strong>Template:</strong> Website-Templatestil; die Standardauswahl entfernt die Überschreibung.</li>
-<li><strong>Website-Konfiguration:</strong> Website-Name, Absender-E-Mail und Absendername überschreiben globale Werte, wenn sie nicht leer sind.</li>
-<li><strong>Metadaten:</strong> Meta-Beschreibung und Robots überschreiben nicht leer die entsprechenden globalen Werte; Robots bietet <code>index, follow</code>.</li>
+<li><strong>Website-Konfiguration:</strong> Der Website-Name auf dem Reiter Details überschreibt den globalen Wert, wenn er nicht leer ist.</li>
+<li><strong>E-Mail:</strong> Das Virtual-Domains-E-Mail-Plugin aktiviert domainspezifische Absender-, Antwort- und Versandeinstellungen. Leere Absenderfelder verwenden globale Werte. Der Standardwert verwendet die vollständigen globalen Versandeinstellungen und blendet die versandspezifischen Felder aus. Für SMTP oder Sendmail sind die vollständigen Domaineinstellungen anzugeben; SMTP-Authentifizierung benötigt Benutzername und Passwort. Super User können mit den aktuell eingegebenen Einstellungen ohne Speichern eine Test-E-Mail an die Adresse ihres Kontos senden.</li>
+<li><strong>Metadaten:</strong> Das Virtual-Domains-Metadaten-Plugin ermöglicht domainspezifische Einstellungen für Beschreibung, Robots, Inhaltsrechte, Autor-Meta-Tag und Joomla-Version. Leere Texte und die Standardauswahl übernehmen globale Werte. Menüeinträge und Inhalte können diese Vorgaben überschreiben. Die Anzeige der Joomla-Version macht sie öffentlich sichtbar.</li>
 <li><strong>Benutzerdefinierte Website-Konfiguration:</strong> Aktivieren Sie das Plugin <strong>Virtual Domains - Benutzerdefinierte Konfiguration</strong>, um Schlüssel-/Wertpaare zu bearbeiten. Vorhandene Werte bleiben bei deaktiviertem Plugin verfügbar. Sie werden nicht automatisch in Joomla-Konfiguration oder Seiten eingefügt.</li>
 </ul>
 <p><strong>Optionen</strong> in der Liste regelt Komponentenberechtigungen. Speichern, Speichern &amp; Schließen, Speichern &amp; Neu, Als Kopie speichern und Abbrechen folgen dem üblichen Joomla-Verhalten und den Berechtigungen.</p>
@@ -94,7 +95,7 @@
 </ul>
 <p><strong>Deinstallation:</strong> Beim Entfernen der Komponente werden ihre Domaineinträge gelöscht. Sichern Sie die Datenbank zuerst, falls Sie die Einstellungen später benötigen. Das Datenbank-Deinstallationsskript der Komponente entfernt keine Joomla-Menüeinträge oder Inhalte.</p>
 <p><strong>Beispiel für einen benutzerdefinierten Wert:</strong> Eine Zeile mit dem Schlüssel <code>analytics_id</code> und einem vom Templateentwickler bereitgestellten Wert hinzufügen und speichern. Der Wert wirkt nur, wenn Template oder Erweiterung den Schlüssel ausliest; das Hinzufügen allein installiert keine Analysefunktion. Keine geheimen Zugangsdaten darin speichern.</p>
-<p>Leere Felder für Website-Name, Absender-E-Mail, Absendername oder Meta-Beschreibung behalten die jeweilige globale Einstellung bei. Bei Robots besitzt die angezeigte Option <code>index, follow</code> einen leeren Wert; daher bleibt die globale Einstellung bestehen.</p>
+<p>Die Plugins für E-Mail und Metadaten werden bei der Erstinstallation aktiviert und behalten ihren Status bei Aktualisierungen. Migrierte Werte bleiben bei deaktiviertem Plugin gespeichert, werden aber nicht angewendet. SMTP-Passwörter werden in der Datenbank gespeichert und mit exportiert; schützen Sie die Exportdateien.</p>
 </section>
 <section id="developers">
 <h2>Für Template- und Erweiterungsentwickler</h2>

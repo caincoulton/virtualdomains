@@ -10,6 +10,7 @@ defined('_JEXEC') or die('Restricted access');
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Layout\LayoutHelper;
+use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\CMS\Router\Route;
 
 /** @var Joomla\CMS\WebAsset\WebAssetManager $wa */
@@ -24,6 +25,9 @@ $wa->useScript('keepalive')
 	<?php echo LayoutHelper::render('joomla.edit.title_alias', $this); ?>
 
 	<div class="main-card">
+		<?php if (!PluginHelper::isEnabled('virtualdomains', 'mail') || !PluginHelper::isEnabled('virtualdomains', 'metadata')) : ?>
+			<div class="alert alert-warning"><?php echo Text::_('COM_VIRTUALDOMAINS_PLUGIN_OVERRIDES_DISABLED'); ?></div>
+		<?php endif; ?>
 		<?php echo HTMLHelper::_('uitab.startTabSet', 'myTab', ['active' => 'details', 'recall' => true, 'breakpoint' => 768]); ?>
 
 		<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'details', Text::_('Details')); ?>
@@ -35,6 +39,10 @@ $wa->useScript('keepalive')
 						<?php echo $this->form->renderFieldset('details'); ?>
 					</div>
 				</fieldset>
+				<fieldset class="options-form">
+					<legend><?php echo Text::_('COM_VIRTUALDOMAINS_FIELDSET_LABEL_SITE_CONFIG'); ?></legend>
+					<?php echo $this->form->renderFieldset('siteconfig'); ?>
+				</fieldset>
 			</div>
 			<div class="col-lg-3">
 				<?php echo $this->form->renderFieldset('details_sidebar'); ?>
@@ -42,39 +50,36 @@ $wa->useScript('keepalive')
 		</div>
 		<?php echo HTMLHelper::_('uitab.endTab'); ?>
 
-		<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'siteconfig', Text::_( 'COM_VIRTUALDOMAINS_TAB_LABEL_SITE_CONFIG' )); ?>
-
-		<fieldset id="fieldset-associations" class="options-form">
-			<legend><?php echo Text::_('COM_VIRTUALDOMAINS_FIELDSET_LABEL_SITE_CONFIG'); ?></legend>
-			<div>
-				<?php echo $this->form->renderFieldset('siteconfig'); ?>
-			</div>
-		</fieldset>
-
-		<fieldset id="fieldset-associations" class="options-form">
-			<legend><?php echo Text::_('COM_VIRTUALDOMAINS_FIELDSET_LABEL_MAIL'); ?></legend>
-			<div>
-				<?php echo $this->form->renderFieldset('mail'); ?>
-			</div>
-		</fieldset>
-
-		<?php echo HTMLHelper::_('uitab.endTab'); ?>
-
-		<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'metadata', Text::_( 'COM_VIRTUALDOMAINS_TAB_LABEL_METADATA' )); ?>
-		<fieldset id="fieldset-associations" class="options-form">
-            <legend><?php echo Text::_('COM_VIRTUALDOMAINS_FIELDSET_LABEL_METADATA'); ?></legend>
-            <div>
-            	<?php echo $this->form->renderFieldset('metadata'); ?>
-            </div>
-        </fieldset>
-		<?php echo HTMLHelper::_('uitab.endTab'); ?>
-
+		<?php $pluginTabs = []; ?>
 		<?php foreach ($this->form->getFieldsets() as $fieldset) : ?>
 			<?php if (!str_starts_with($fieldset->name, 'vdplugin_')) { continue; } ?>
-			<?php echo HTMLHelper::_('uitab.addTab', 'myTab', $fieldset->name, Text::_($fieldset->label ?? $fieldset->name)); ?>
-			<fieldset class="options-form">
-				<?php echo $this->form->renderFieldset($fieldset->name); ?>
-			</fieldset>
+			<?php
+			$tab = $fieldset->tab ?? $fieldset->name;
+			$pluginTabs[$tab]['label'] = $pluginTabs[$tab]['label'] ?? ($fieldset->tablabel ?? $fieldset->label ?? $tab);
+			$pluginTabs[$tab]['fieldsets'][] = $fieldset;
+			?>
+		<?php endforeach; ?>
+		<?php foreach ($pluginTabs as $tab => $pluginTab) : ?>
+			<?php echo HTMLHelper::_('uitab.addTab', 'myTab', $tab, Text::_($pluginTab['label'])); ?>
+			<?php $grouped = isset($pluginTab['fieldsets'][0]->tab); ?>
+			<?php if ($grouped || isset($pluginTab['fieldsets'][0]->columns)) : ?>
+				<div class="row">
+					<?php foreach ($pluginTab['fieldsets'] as $fieldset) : ?>
+						<div class="<?php echo $this->escape($fieldset->columns ?? 'col-md-6'); ?>">
+							<fieldset class="options-form">
+								<?php if ($grouped) : ?>
+									<legend><?php echo $this->escape(Text::_($fieldset->label ?? $fieldset->name)); ?></legend>
+								<?php endif; ?>
+								<?php echo $this->form->renderFieldset($fieldset->name); ?>
+							</fieldset>
+						</div>
+					<?php endforeach; ?>
+				</div>
+			<?php else : ?>
+				<fieldset class="options-form">
+					<?php echo $this->form->renderFieldset($pluginTab['fieldsets'][0]->name); ?>
+				</fieldset>
+			<?php endif; ?>
 			<?php echo HTMLHelper::_('uitab.endTab'); ?>
 		<?php endforeach; ?>
 
