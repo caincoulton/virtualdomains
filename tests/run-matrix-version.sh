@@ -58,7 +58,7 @@ if [[ ! "$suffix" =~ ^[a-z0-9]{8}$ || "$(project_owner)" != none ]]; then
     exit 1
 fi
 
-rsync -a "$root/com_virtualdomains" "$root/lib_virtualdomains" "$root/plg_system_virtualdomains" "$root/scripts" "$work/"
+rsync -a "$root/com_virtualdomains" "$root/lib_virtualdomains" "$root/plg_system_virtualdomains" "$root/plg_virtualdomains_custom" "$root/scripts" "$work/"
 rsync -a --exclude='/.runtime/' "$root/tests/" "$work/tests/"
 cp "$root/pkg_virtualdomains.xml" "$root/composer.json" "$root/composer.lock" "$work/"
 if [[ -d "$root/vendor" ]]; then

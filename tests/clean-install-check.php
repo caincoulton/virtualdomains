@@ -32,6 +32,13 @@ Factory::$application->loadDocument($container->get(DocumentFactoryInterface::cl
 $db = $container->get(DatabaseInterface::class);
 $removed = $argv[2] === 'removed';
 
+/**
+ * Fail the clean-install check when an expected condition is not met.
+ *
+ * @param bool $condition Condition to verify.
+ * @param string $message Failure message.
+ * @return void
+ */
 function requireCheck(bool $condition, string $message): void
 {
     if (!$condition) {
@@ -44,6 +51,7 @@ foreach ([
     ['component', 'com_virtualdomains', ''],
     ['library', 'virtualdomains', ''],
     ['plugin', 'virtualdomains', 'system'],
+    ['plugin', 'custom', 'virtualdomains'],
 ] as [$type, $element, $folder]) {
     $query = $db->getQuery(true)
         ->select('COUNT(*)')
@@ -66,6 +74,11 @@ requireCheck(
 if ($removed) {
     exit(0);
 }
+$columns = $db->getTableColumns('#__virtualdomains');
+requireCheck(
+    !isset($columns['custom_config']) && !isset($columns['vdroot_menuid']) && !isset($columns['menuid']),
+    'Obsolete domain columns still exist'
+);
 
 $componentId = (int) $db->setQuery(
     'SELECT extension_id FROM #__extensions WHERE type = ' . $db->quote('component')
@@ -93,12 +106,22 @@ if ($argv[2] === 'reinstalled') {
     $row = $db->setQuery('SELECT * FROM #__virtualdomains WHERE domain = ' . $db->quote('fresh.example'))->loadObject();
     requireCheck($row !== null, 'The exported domain was not restored');
     requireCheck(json_decode($row->params)->sitename === 'Fresh', 'Domain settings were not restored');
-    requireCheck(json_decode($row->custom_config)->row->value === 'blue', 'Custom values were not restored');
+    requireCheck(json_decode($row->params)->plugins->custom->colour === 'blue', 'Custom values were not restored');
     $roots = \VirtualDomains\Service\VirtualDomainsService::getInstance()->getLanguageRoots($row);
     requireCheck(count($roots) === 1, 'Domain menu roots were not restored');
     exit(0);
 }
 
+/**
+ * Create a published site menu item for the transfer fixture.
+ *
+ * @param int $parent Parent menu item ID.
+ * @param string $title Menu item title.
+ * @param string $alias Menu item alias.
+ * @param string $link Menu item URL.
+ * @param int $componentId Component extension ID.
+ * @return int Created menu item ID.
+ */
 $createMenu = static function (int $parent, string $title, string $alias, string $link, int $componentId): int {
     $menu = Table::getInstance('Menu');
     $menu->setLocation($parent, 'last-child');
@@ -131,15 +154,18 @@ requireCheck($model->save([
     'state' => 1,
     'template_style_id' => 0,
     'params' => ['sitename' => 'Fresh'],
-    'custom_config' => ['row' => ['key' => 'colour', 'value' => 'blue']],
     'language_roots' => [['vdroot_menuid' => $rootId, 'home_menuid' => $homeId]],
 ]), 'Could not save a domain: ' . $model->getError());
+$db->setQuery(
+    'UPDATE #__virtualdomains SET params = '
+    . $db->quote('{"sitename":"Fresh","plugins":{"custom":{"colour":"blue"}}}')
+    . ' WHERE domain = ' . $db->quote('fresh.example')
+)->execute();
 
 $row = $db->setQuery(
-    'SELECT menuid, language_roots FROM #__virtualdomains WHERE domain = ' . $db->quote('fresh.example')
+    'SELECT language_roots FROM #__virtualdomains WHERE domain = ' . $db->quote('fresh.example')
 )->loadObject();
 requireCheck($row !== null, 'Saved domain was not found');
-requireCheck((int) $row->menuid === 0, 'Saved domain has an unexpected legacy menu ID');
 $roots = json_decode($row->language_roots, true, 512, JSON_THROW_ON_ERROR);
 requireCheck(
     (int) ($roots[0]['vdroot_menuid'] ?? 0) === $rootId && (int) ($roots[0]['home_menuid'] ?? 0) === $homeId,

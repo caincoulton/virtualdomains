@@ -148,30 +148,4 @@
 		</fields>
 	</fieldset>
 
-	<fieldset name="customconfig" group="params">
-		<field
-            name="custom_config"
-            type="subform"
-            label="COM_VIRTUALDOMAINS_FIELD_CUSTOM_CONFIG_LABEL"
-            description="COM_VIRTUALDOMAINS_FIELD_CUSTOM_CONFIG_DESC"
-            multiple="true"
-			buttons="add,remove"
-        >
-            <form>
-				<field
-					name="key"
-					type="text"
-					label="Key"
-					filter="string"
-				/>
-
-				<field
-					name="value"
-					type="text"
-					label="Value"
-					filter="string"
-				/>
-            </form>
-        </field>
-	</fieldset>
 </form>	

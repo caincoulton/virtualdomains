@@ -27,6 +27,60 @@ use VirtualDomains\Tests\Fixture;
 
 final class SiteHelperTest extends TestCase
 {
+    /**
+     * Verify plugin namespaces, nested values and defaults.
+     *
+     * @return void
+     */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    #[WithoutErrorHandler]
+    public function testExtensionConfigReadsNamespacesAndNestedValues(): void
+    {
+        self::bootSite();
+        $service = VirtualDomainsService::getInstance();
+        $first = (object) ['params' => '{"plugins":{"example":{"nested":{"enabled":false},"empty":null},"custom":{"colour":"blue"}}}'];
+        $second = (object) ['params' => '{"plugins":{"example":{"nested":{"enabled":true}}}}'];
+
+        self::assertSame(['nested' => ['enabled' => false], 'empty' => null], $service->getExtensionConfig($first, 'example'));
+        self::assertFalse($service->getExtensionConfig($first, 'example', 'nested.enabled', true));
+        self::assertTrue($service->getExtensionConfig($second, 'example', 'nested.enabled', false));
+        self::assertNull($service->getExtensionConfig($first, 'example', 'empty', 'fallback'));
+        self::assertSame('fallback', $service->getExtensionConfig($first, 'missing', 'value', 'fallback'));
+        self::assertSame('fallback', $service->getExtensionConfig($first, 'example', 'missing', 'fallback'));
+        self::assertSame('fallback', $service->getExtensionConfig((object) ['params' => '{}'], 'example', null, 'fallback'));
+        $service->setCurrentDomain($first);
+        self::assertSame('blue', VirtualDomainsHelper::getTemplateCustomConfigValue('colour'));
+        self::assertSame('fallback', VirtualDomainsHelper::getTemplateCustomConfigValue('missing', 'fallback'));
+    }
+
+    /**
+     * Verify invalid stored plugin configuration is rejected.
+     *
+     * @return void
+     */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    #[WithoutErrorHandler]
+    public function testExtensionConfigRejectsInvalidStoredData(): void
+    {
+        self::bootSite();
+        $service = VirtualDomainsService::getInstance();
+        foreach (['{', '{"plugins":false}', '{"plugins":{"example":"bad"}}'] as $params) {
+            try {
+                $service->getExtensionConfig((object) ['params' => $params], 'example');
+                self::fail('Invalid plugin configuration must be rejected.');
+            } catch (\UnexpectedValueException $exception) {
+                self::assertNotSame('', $exception->getMessage());
+            }
+        }
+    }
+
+    /**
+     * Verify current menu items follow the active domain's home.
+     *
+     * @return void
+     */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     #[WithoutErrorHandler]
@@ -51,6 +105,11 @@ final class SiteHelperTest extends TestCase
         self::assertNotContains(202, $betaIds);
     }
 
+    /**
+     * Verify invalid domain root configurations are rejected.
+     *
+     * @return void
+     */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     #[WithoutErrorHandler]
@@ -95,6 +154,11 @@ final class SiteHelperTest extends TestCase
         self::assertSame('201', $service->getLanguageRoot('fr-FR')->vdroot_menuid);
     }
 
+    /**
+     * Verify links cannot target an unpublished domain owner.
+     *
+     * @return void
+     */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     #[WithoutErrorHandler]
@@ -125,6 +189,11 @@ final class SiteHelperTest extends TestCase
         self::assertSame($original, $service->getCurrentDomain());
     }
 
+    /**
+     * Verify domain ownership follows the root rather than menu type.
+     *
+     * @return void
+     */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     #[WithoutErrorHandler]
@@ -143,6 +212,11 @@ final class SiteHelperTest extends TestCase
         self::assertStringStartsWith('//' . Fixture::host('beta') . '/', VirtualDomainsHelper::getCrossDomainLink(212));
     }
 
+    /**
+     * Verify cross-domain links use the target root and language.
+     *
+     * @return void
+     */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     #[WithoutErrorHandler]
@@ -207,6 +281,11 @@ final class SiteHelperTest extends TestCase
         self::assertSame($original, $service->getCurrentDomain());
     }
 
+    /**
+     * Verify the selected template style supplies domain parameters.
+     *
+     * @return void
+     */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     #[WithoutErrorHandler]
@@ -249,6 +328,11 @@ final class SiteHelperTest extends TestCase
         $plugin->onAfterInitialise();
     }
 
+    /**
+     * Verify missing site structure prevents domain initialisation.
+     *
+     * @return void
+     */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     #[WithoutErrorHandler]
@@ -269,6 +353,11 @@ final class SiteHelperTest extends TestCase
         $plugin->onAfterInitialise();
     }
 
+    /**
+     * Construct the system plugin for the installed Joomla version.
+     *
+     * @return VirtualDomains Plugin instance.
+     */
     private static function createVirtualDomainsPlugin(): VirtualDomains
     {
         $config = (array) PluginHelper::getPlugin('system', 'virtualdomains');
@@ -280,6 +369,11 @@ final class SiteHelperTest extends TestCase
         return new VirtualDomains($config);
     }
 
+    /**
+     * Bootstrap the isolated Joomla site application.
+     *
+     * @return void
+     */
     private static function bootSite(): void
     {
         define('_JEXEC', 1);

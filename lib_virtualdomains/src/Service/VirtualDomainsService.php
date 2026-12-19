@@ -54,6 +54,59 @@ final class VirtualDomainsService
     }
 
     /**
+     * Read a plugin namespace or a dot-separated value from an already loaded domain.
+     *
+     * @param object $domain Loaded Virtual Domain.
+     * @param string $extension Plugin element name.
+     * @param string|null $key Dot-separated key, or null for the namespace.
+     * @param mixed $default Value returned when the namespace or key is absent.
+     * @return mixed Stored configuration or the default.
+     */
+    public function getExtensionConfig(object $domain, string $extension, ?string $key = null, mixed $default = null): mixed
+    {
+        if (!preg_match('/^[a-z][a-z0-9_]*$/D', $extension)) {
+            throw new \InvalidArgumentException('Invalid Virtual Domains plugin name.');
+        }
+
+        $params = $domain->params ?? '{}';
+        if (is_string($params)) {
+            try {
+                $params = json_decode($params, true, 512, JSON_THROW_ON_ERROR);
+            } catch (\JsonException $exception) {
+                throw new \UnexpectedValueException('Invalid Virtual Domain parameters JSON.', 0, $exception);
+            }
+        }
+        if (!is_array($params)) {
+            throw new \UnexpectedValueException('Virtual Domain parameters must be an object.');
+        }
+
+        if (!isset($params['plugins'])) {
+            return $default;
+        }
+        if (!is_array($params['plugins'])) {
+            throw new \UnexpectedValueException('Virtual Domain plugin configuration must be an object.');
+        }
+        if (!array_key_exists($extension, $params['plugins'])) {
+            return $default;
+        }
+        $value = $params['plugins'][$extension];
+        if (!is_array($value)) {
+            throw new \UnexpectedValueException('Virtual Domain plugin namespace must be an object.');
+        }
+        if ($key === null) {
+            return $value;
+        }
+        foreach (explode('.', $key) as $segment) {
+            if ($segment === '' || !is_array($value) || !array_key_exists($segment, $value)) {
+                return $default;
+            }
+            $value = $value[$segment];
+        }
+
+        return $value;
+    }
+
+    /**
      * Get the current Virtual Domain or throw an exception if none is available.
      *
      * @return object

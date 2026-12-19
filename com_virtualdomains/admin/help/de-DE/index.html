@@ -77,7 +77,7 @@
 <li><strong>Template:</strong> Website-Templatestil; die Standardauswahl entfernt die Überschreibung.</li>
 <li><strong>Website-Konfiguration:</strong> Website-Name, Absender-E-Mail und Absendername überschreiben globale Werte, wenn sie nicht leer sind.</li>
 <li><strong>Metadaten:</strong> Meta-Beschreibung und Robots überschreiben nicht leer die entsprechenden globalen Werte; Robots bietet <code>index, follow</code>.</li>
-<li><strong>Benutzerdefinierte Website-Konfiguration:</strong> Schlüssel-/Wertpaare für Code in Templates oder Erweiterungen. Sie werden nicht automatisch in Joomla-Konfiguration oder Seiten eingefügt.</li>
+<li><strong>Benutzerdefinierte Website-Konfiguration:</strong> Aktivieren Sie das Plugin <strong>Virtual Domains - Benutzerdefinierte Konfiguration</strong>, um Schlüssel-/Wertpaare zu bearbeiten. Vorhandene Werte bleiben bei deaktiviertem Plugin verfügbar. Sie werden nicht automatisch in Joomla-Konfiguration oder Seiten eingefügt.</li>
 </ul>
 <p><strong>Optionen</strong> in der Liste regelt Komponentenberechtigungen. Speichern, Speichern &amp; Schließen, Speichern &amp; Neu, Als Kopie speichern und Abbrechen folgen dem üblichen Joomla-Verhalten und den Berechtigungen.</p>
 <h3>Konfiguration importieren und exportieren</h3>
@@ -110,6 +110,7 @@ $url = VirtualDomainsHelper::getCrossDomainLink($menuItemId);</code></pre>
 <section id="migration">
 <h2>Migration älterer Versionen</h2>
 <p>Website und Datenbank sichern und das Upgrade zunächst auf einer Kopie testen. Einige Update-Skripte entfernen alte Tabellen; die Sicherung daher als Referenz aufbewahren. Die Architektur ersetzt frühere Menü- und Komponentenfilter, Vererbung auf Ansichtsebene, Übersetzungszuordnungen und automatische Laufzeit-Parameterinjektion. Domains prüfen, Menübäume mit Wurzel und Startseite pro Sprache neu aufbauen, gemeinsame Dienste unter eine globale Wurzel verschieben, Übersetzungszuordnungen durch Joomla-Zuordnungen ersetzen und Templates für den Helper anpassen. Berechtigungen, Templates, Weiterleitungen und alle Domains vor der Umstellung prüfen.</p>
+<p>Upgrades übernehmen die alte Startseiten-Menü-ID als <code>home_menuid</code> in <code>language_roots</code>, ohne vorhandene Startseiten zu überschreiben. Fehlt eine Wurzel, diese manuell auswählen. Ungültige oder mehrdeutige Sprachwurzeln stoppen das Upgrade und müssen vor einem erneuten Versuch korrigiert werden.</p>
 </section>
 <section id="troubleshooting">
 <h2>Fehlerbehebung</h2>

@@ -92,7 +92,7 @@ Virtual Site Root             Virtual Domain Global Resources
 <tr><td>Template</td><td>A site template style for the domain; Use Default removes the override.</td></tr>
 <tr><td>Site Configuration</td><td>Site Name, From Email and From Name override Joomla global values when non-empty.</td></tr>
 <tr><td>Metadata</td><td>Meta Description and Robots override the corresponding global values when non-empty; Robots has an <code>index, follow</code> option.</td></tr>
-<tr><td>Custom Site Configuration</td><td>Key/value rows for code in a shared template or extension. These are not automatically inserted into Joomla configuration or page markup.</td></tr>
+<tr><td>Custom Site Configuration</td><td>Enable the <strong>Virtual Domains - Custom Configuration</strong> plugin to edit key/value rows for code in a shared template or extension. Existing values remain available while the plugin is disabled. They are not automatically inserted into Joomla configuration or page markup.</td></tr>
 </tbody></table>
 <p><strong>Options</strong> in the domain list configures Joomla component permissions. Save, Save &amp; Close, Save &amp; New, Save as Copy and Cancel follow Joomla's usual toolbar behaviour and permissions.</p>
 <h3>Import and export configuration</h3>
@@ -125,6 +125,7 @@ $url = VirtualDomainsHelper::getCrossDomainLink($menuItemId);</code></pre>
 <section id="migration">
 <h2>Migration from older versions</h2>
 <p>Back up the site and database and test an upgrade on a copy first. Some update scripts remove legacy tables, so retain the backup for reference. This architecture replaces legacy menu and component filtering, view-level inheritance, translation mappings and automatic runtime parameter injection. Review each domain, rebuild its menu tree with a root and home per language, move shared services under a global root, replace translation mappings with Joomla associations, and update templates to read custom values through the helper. Check permissions, templates, redirects and every domain before switching traffic.</p>
+<p>Upgrades copy the legacy home menu ID into <code>language_roots</code> as <code>home_menuid</code> without overwriting existing homes. If no root exists, select one manually. Invalid or ambiguous language-root data stops the upgrade; correct it before retrying.</p>
 </section>
 <section id="troubleshooting">
 <h2>Troubleshooting</h2>

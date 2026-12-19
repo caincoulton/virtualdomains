@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+    <fieldset name="settings" label="Example">
+        <field name="title" type="text" label="Title" filter="string" required="true" />
+        <field name="options" type="subform" label="Options">
+            <form>
+                <field name="enabled" type="list" label="Enabled" default="0" validate="options">
+                    <option value="0">No</option>
+                    <option value="1">Yes</option>
+                </field>
+            </form>
+        </field>
+    </fieldset>
+</form>

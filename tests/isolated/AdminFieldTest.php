@@ -31,6 +31,11 @@ use PHPUnit\Framework\TestCase;
 
 final class AdminFieldTest extends TestCase
 {
+    /**
+     * Verify permissions and administrator transfer forms.
+     *
+     * @return void
+     */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     #[WithoutErrorHandler]
@@ -81,6 +86,13 @@ final class AdminFieldTest extends TestCase
                 CURLOPT_COOKIEFILE => '', CURLOPT_TIMEOUT => 30,
                 CURLOPT_USERAGENT => 'VirtualDomainsRegression/1.0',
             ]);
+            /**
+             * Request an administrator page and verify its response.
+             *
+             * @param string $url Administrator URL.
+             * @param array|null $post Optional form data.
+             * @return string Response body.
+             */
             $request = static function (string $url, ?array $post = null) use ($curl): string {
                 curl_setopt($curl, CURLOPT_URL, $url);
                 if ($post === null) {
@@ -94,6 +106,13 @@ final class AdminFieldTest extends TestCase
                 self::assertSame(200, curl_getinfo($curl, CURLINFO_RESPONSE_CODE));
                 return $body;
             };
+            /**
+             * Extract hidden inputs from a selected form.
+             *
+             * @param string $html Page HTML.
+             * @param string $form XPath selecting the form.
+             * @return array Hidden input values keyed by name.
+             */
             $hidden = static function (string $html, string $form): array {
                 $document = new \DOMDocument();
                 self::assertTrue($document->loadHTML($html, LIBXML_NOERROR | LIBXML_NOWARNING));
@@ -170,6 +189,11 @@ final class AdminFieldTest extends TestCase
         }
     }
 
+    /**
+     * Verify portable transfer references and conflict handling.
+     *
+     * @return void
+     */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     #[WithoutErrorHandler]
@@ -184,12 +208,9 @@ final class AdminFieldTest extends TestCase
         self::assertNotNull($style);
         $source = (object) [
             'domain' => 'transfer.example',
-            'menuid' => 202,
-            'vdroot_menuid' => 201,
             'template' => $style->template,
             'template_style_id' => $style->id,
-            'params' => '{"sitename":"Transfer","empty":{}}',
-            'custom_config' => '{"row":{"key":"colour","value":"blue"}}',
+            'params' => '{"sitename":"Transfer","empty":{},"plugins":{"custom":{"colour":"blue"}}}',
             'language_roots' => '{"root":{"vdroot_menuid":201,"home_menuid":202}}',
             'state' => 1,
         ];
@@ -211,6 +232,8 @@ final class AdminFieldTest extends TestCase
         $db->setQuery('UPDATE #__template_styles SET id = 900003 WHERE id = ' . (int) $style->id)->execute();
 
         $invalid = json_decode($export, true, 512, JSON_THROW_ON_ERROR);
+        self::assertArrayNotHasKey('custom_config', $invalid['domains'][0]);
+        self::assertArrayNotHasKey('legacy_home', $invalid['domains'][0]);
         $invalid['domains'][] = $invalid['domains'][0];
         $invalid['domains'][1]['domain'] = 'another.example';
         $invalid['domains'][1]['language_roots']['root']['home_menuid']['path'] = 'missing';
@@ -242,10 +265,8 @@ final class AdminFieldTest extends TestCase
         self::assertSame(1, (int) $row->state);
         self::assertSame(900003, (int) $row->template_style_id);
         self::assertSame($style->template, $row->template);
-        self::assertSame(900002, (int) $row->menuid);
-        self::assertSame(900001, (int) $row->vdroot_menuid);
-        self::assertEquals(json_decode('{"sitename":"Transfer","empty":{}}'), json_decode($row->params));
-        self::assertEquals(json_decode('{"row":{"key":"colour","value":"blue"}}'), json_decode($row->custom_config));
+        self::assertObjectNotHasProperty('menuid', $row);
+        self::assertEquals(json_decode('{"sitename":"Transfer","empty":{},"plugins":{"custom":{"colour":"blue"}}}'), json_decode($row->params));
         self::assertSame(['root' => ['vdroot_menuid' => 900001, 'home_menuid' => 900002]], json_decode($row->language_roots, true));
 
         try {
@@ -257,6 +278,11 @@ final class AdminFieldTest extends TestCase
         self::assertSame(1, (int) $db->setQuery("SELECT COUNT(*) FROM $domains")->loadResult());
     }
 
+    /**
+     * Verify home menu options are limited to the selected root.
+     *
+     * @return void
+     */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     #[WithoutErrorHandler]
@@ -283,6 +309,11 @@ final class AdminFieldTest extends TestCase
         self::assertArrayNotHasKey(203, $options);
     }
 
+    /**
+     * Verify the domain selector renders when no domains exist.
+     *
+     * @return void
+     */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     #[WithoutErrorHandler]
@@ -308,6 +339,11 @@ final class AdminFieldTest extends TestCase
         self::assertStringContainsString('Select', $field->input);
     }
 
+    /**
+     * Verify selecting the default style clears an existing override.
+     *
+     * @return void
+     */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     #[WithoutErrorHandler]
@@ -318,13 +354,13 @@ final class AdminFieldTest extends TestCase
         $table = $db->quoteName('#__virtualdomains');
         $db->setQuery(
             "CREATE TEMPORARY TABLE $table (id INT AUTO_INCREMENT PRIMARY KEY, domain VARCHAR(200) NOT NULL, "
-            . 'menuid INT NOT NULL, template VARCHAR(100) NOT NULL, template_style_id INT NOT NULL, '
+            . 'template VARCHAR(100) NOT NULL, template_style_id INT NOT NULL, '
             . 'params TEXT NOT NULL, language_roots LONGTEXT, state TINYINT NOT NULL DEFAULT 0, '
-            . 'checked_out INT, checked_out_time DATETIME, vdroot_menuid INT, custom_config TEXT)'
+            . 'checked_out INT, checked_out_time DATETIME)'
         )->execute();
         $db->setQuery(
-            "INSERT INTO $table (id, domain, menuid, template, template_style_id, params, language_roots, state) "
-            . "VALUES (99, 'vd-test.example', 202, 'cassiopeia', 11, '{}', "
+            "INSERT INTO $table (id, domain, template, template_style_id, params, language_roots, state) "
+            . "VALUES (99, 'vd-test.example', 'cassiopeia', 11, '{}', "
             . '\'{\"root\":{\"vdroot_menuid\":201,\"home_menuid\":202}}\', 1)'
         )->execute();
 
@@ -339,6 +375,11 @@ final class AdminFieldTest extends TestCase
         self::assertSame('', $db->loadResult());
     }
 
+    /**
+     * Verify a domain can be saved using the fresh schema.
+     *
+     * @return void
+     */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     #[WithoutErrorHandler]
@@ -368,11 +409,18 @@ final class AdminFieldTest extends TestCase
 
         $row = $db->setQuery('SELECT * FROM #__virtualdomains WHERE domain = ' . $db->quote('fresh.example'))->loadObject();
         self::assertNotNull($row);
-        self::assertSame(0, (int) $row->menuid);
+        self::assertObjectNotHasProperty('menuid', $row);
         self::assertSame(201, (int) json_decode($row->language_roots)[0]->vdroot_menuid);
         self::assertSame(202, (int) json_decode($row->language_roots)[0]->home_menuid);
     }
 
+    /**
+     * Verify installation and upgrades from representative legacy schemas.
+     *
+     * @param string $version Existing schema version.
+     * @param bool $hasRoot Whether the legacy schema has a root column.
+     * @return void
+     */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     #[WithoutErrorHandler]
@@ -408,7 +456,7 @@ final class AdminFieldTest extends TestCase
             self::assertFalse(isset($manifest->scriptfile));
             self::assertNotFalse($installer->parseSQLFiles($manifest->install->sql));
             $installer->setSchemaVersion($manifest->update->schemas, 1);
-            self::assertSame('20261218', $db->setQuery('SELECT version_id FROM #__schemas WHERE extension_id = 1')->loadResult());
+            self::assertSame('20261220', $db->setQuery('SELECT version_id FROM #__schemas WHERE extension_id = 1')->loadResult());
             self::assertSame(0, (int) $db->setQuery('SELECT COUNT(*) FROM #__virtualdomains')->loadResult());
             self::assertNotContains($prefix . 'virtualdomain', $db->getTableList());
             self::assertSame(0, $installer->parseSchemaUpdates($manifest->update->schemas, 1));
@@ -443,13 +491,17 @@ final class AdminFieldTest extends TestCase
 
             $schemas = $manifest->update->schemas;
             self::assertNotFalse($installer->parseSchemaUpdates($schemas, 1));
-            self::assertSame('20261218', $db->setQuery('SELECT version_id FROM #__schemas WHERE extension_id = 1')->loadResult());
+            self::assertSame('20261220', $db->setQuery('SELECT version_id FROM #__schemas WHERE extension_id = 1')->loadResult());
 
             $row = $db->setQuery('SELECT * FROM #__virtualdomains WHERE id = 7')->loadObject();
+            self::assertObjectNotHasProperty('custom_config', $row);
+            self::assertObjectNotHasProperty('vdroot_menuid', $row);
+            self::assertObjectNotHasProperty('menuid', $row);
             self::assertSame('legacy.example', $row->domain);
             self::assertSame('cassiopeia', $row->template);
             self::assertSame(11, (int) $row->template_style_id);
             self::assertSame('Legacy', json_decode($row->params)->sitename);
+            self::assertObjectNotHasProperty('_legacy_menuid', json_decode($row->params));
             self::assertSame(1, (int) $row->state);
             $root = json_decode($row->language_roots)->language_roots0;
             self::assertSame($hasRoot ? 201 : null, $root->vdroot_menuid);
@@ -459,8 +511,68 @@ final class AdminFieldTest extends TestCase
                 "INSERT INTO #__virtualdomains (domain, template, template_style_id, params) "
                 . "VALUES ('new.example', '', 0, '{}')"
             )->execute();
-            self::assertSame(0, (int) $db->setQuery("SELECT menuid FROM #__virtualdomains WHERE domain = 'new.example'")->loadResult());
+            self::assertSame('{}', $db->setQuery("SELECT params FROM #__virtualdomains WHERE domain = 'new.example'")->loadResult());
             self::assertSame(0, $installer->parseSchemaUpdates($schemas, 1));
+
+            $db->setQuery('ALTER TABLE #__virtualdomains ADD menuid INT NOT NULL DEFAULT 0')->execute();
+            $db->setQuery("UPDATE #__schemas SET version_id = '20261219' WHERE extension_id = 1")->execute();
+            $db->setQuery(
+                "INSERT INTO #__virtualdomains (domain, template, template_style_id, params, language_roots, menuid) VALUES "
+                . "('existing.example', '', 0, " . $db->quote('{"sitename":"Keep"}') . ', '
+                . $db->quote('{"root":{"vdroot_menuid":201}}') . ", 202), "
+                . "('unconfigured.example', '', 0, '', NULL, 211), "
+                . "('multilingual.example', '', 0, '{}', "
+                . $db->quote('[{"vdroot_menuid":201,"home_menuid":"202"},{"vdroot_menuid":210,"home_menuid":211}]') . ', 202), '
+                . "('array.example', '', 0, '{}', " . $db->quote('[{"vdroot_menuid":201}]') . ', 202), '
+                . "('dotted.example', '', 0, '{}', " . $db->quote('{"root.key":{"vdroot_menuid":201}}') . ', 202), '
+                . "('null-home.example', '', 0, '{}', " . $db->quote('{"root":{"vdroot_menuid":201,"home_menuid":null}}') . ', 202), '
+                . "('zero-home.example', '', 0, '{}', " . $db->quote('{"root":{"vdroot_menuid":201,"home_menuid":0}}') . ', 202)'
+            )->execute();
+            self::assertNotFalse($installer->parseSchemaUpdates($schemas, 1));
+            $current = $db->setQuery("SELECT * FROM #__virtualdomains WHERE domain = 'existing.example'")->loadObject();
+            self::assertObjectNotHasProperty('menuid', $current);
+            self::assertSame('Keep', json_decode($current->params)->sitename);
+            self::assertSame(202, json_decode($current->language_roots)->root->home_menuid);
+            $unconfigured = $db->setQuery("SELECT * FROM #__virtualdomains WHERE domain = 'unconfigured.example'")->loadObject();
+            self::assertSame(211, json_decode($unconfigured->language_roots)->language_roots0->home_menuid);
+            self::assertNull(json_decode($unconfigured->language_roots)->language_roots0->vdroot_menuid);
+            $multilingual = $db->setQuery("SELECT * FROM #__virtualdomains WHERE domain = 'multilingual.example'")->loadObject();
+            self::assertSame('202', json_decode($multilingual->language_roots)[0]->home_menuid);
+            self::assertSame(211, json_decode($multilingual->language_roots)[1]->home_menuid);
+            $arrayRoot = $db->setQuery("SELECT language_roots FROM #__virtualdomains WHERE domain = 'array.example'")->loadResult();
+            self::assertSame(202, json_decode($arrayRoot)[0]->home_menuid);
+            $dottedRoot = $db->setQuery("SELECT language_roots FROM #__virtualdomains WHERE domain = 'dotted.example'")->loadResult();
+            self::assertSame(202, json_decode($dottedRoot)->{'root.key'}->home_menuid);
+            foreach (['null-home.example', 'zero-home.example'] as $domain) {
+                $roots = $db->setQuery('SELECT language_roots FROM #__virtualdomains WHERE domain = ' . $db->quote($domain))->loadResult();
+                self::assertSame(202, json_decode($roots)->root->home_menuid);
+            }
+            self::assertSame('{}', $db->setQuery("SELECT params FROM #__virtualdomains WHERE domain = 'new.example'")->loadResult());
+
+            $db->setQuery('ALTER TABLE #__virtualdomains ADD menuid INT NOT NULL DEFAULT 0')->execute();
+            $db->setQuery("UPDATE #__schemas SET version_id = '20261219' WHERE extension_id = 1")->execute();
+            foreach ([
+                '{',
+                'null',
+                '{"root":null}',
+                '{"root":{"vdroot_menuid":201,"home_menuid":202}}',
+                '[{"vdroot_menuid":201},{"vdroot_menuid":210}]',
+            ] as $invalidRoots) {
+                $db->setQuery(
+                    'UPDATE #__virtualdomains SET menuid = 211, language_roots = ' . $db->quote($invalidRoots)
+                    . " WHERE domain = 'unconfigured.example'"
+                )->execute();
+                self::assertFalse($installer->parseSchemaUpdates($schemas, 1));
+                $unconfigured = $db->setQuery("SELECT * FROM #__virtualdomains WHERE domain = 'unconfigured.example'")->loadObject();
+                self::assertSame(211, (int) $unconfigured->menuid);
+                self::assertSame($invalidRoots, $unconfigured->language_roots);
+                self::assertSame('20261219', $db->setQuery('SELECT version_id FROM #__schemas WHERE extension_id = 1')->loadResult());
+            }
+            $db->setQuery("UPDATE #__virtualdomains SET language_roots = '[]' WHERE domain = 'unconfigured.example'")->execute();
+            self::assertNotFalse($installer->parseSchemaUpdates($schemas, 1));
+            $unconfigured = $db->setQuery("SELECT * FROM #__virtualdomains WHERE domain = 'unconfigured.example'")->loadObject();
+            self::assertObjectNotHasProperty('menuid', $unconfigured);
+            self::assertSame(211, json_decode($unconfigured->language_roots)[0]->home_menuid);
         } finally {
             foreach ($names as $name) {
                 $db->setQuery('DROP TABLE IF EXISTS ' . $db->quoteName($prefix . $name))->execute();
@@ -468,6 +580,11 @@ final class AdminFieldTest extends TestCase
         }
     }
 
+    /**
+     * Provide legacy schema versions and root-column availability.
+     *
+     * @return array Test cases keyed by schema description.
+     */
     public static function legacySchemaVersions(): array
     {
         return [
@@ -476,6 +593,11 @@ final class AdminFieldTest extends TestCase
         ];
     }
 
+    /**
+     * Verify packaged help language selection and fallback.
+     *
+     * @return void
+     */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     #[WithoutErrorHandler]
@@ -509,6 +631,11 @@ final class AdminFieldTest extends TestCase
         self::assertFileExists(JPATH_BASE . '/components/com_virtualdomains/help/guide.css');
     }
 
+    /**
+     * Verify administrator domain views provide component help.
+     *
+     * @return void
+     */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     #[WithoutErrorHandler]
@@ -547,6 +674,11 @@ final class AdminFieldTest extends TestCase
         }
     }
 
+    /**
+     * Bootstrap the isolated Joomla administrator application.
+     *
+     * @return void
+     */
     private static function bootAdministrator(): void
     {
         define('_JEXEC', 1);

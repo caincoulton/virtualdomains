@@ -8,10 +8,10 @@ use Joomla\CMS\Application\SiteApplication;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\LanguageHelper;
 use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\CMS\Router\SiteRouter;
 use Joomla\Event\SubscriberInterface;
 use Joomla\Plugin\System\VirtualDomains\Routing\VirtualDomainRule;
-use VirtualDomains\Internal\Core\HomePageService;
 use VirtualDomains\Internal\Menu\MenuRepository;
 use VirtualDomains\Service\VirtualDomainsService;
 
@@ -84,6 +84,8 @@ final class VirtualDomains extends CMSPlugin implements SubscriberInterface
 
         // Apply config overrides
         $this->applyConfiguration($domain);
+
+        PluginHelper::importPlugin('virtualdomains');
     }
 
     /**

@@ -29,7 +29,7 @@ downloaded archives and generated packages are stored in `tests/.runtime/`.
 | --- | --- |
 | `npm test` | Clean-runner safety checks and the PHPUnit suite on the default fixture. |
 | `npm run test:matrix` | The PHPUnit suite on each configured Joomla version, in separate temporary DDEV projects. |
-| `npm run test:clean` | Package install, Joomla updater, uninstall and reinstall checks on a fresh default-version Joomla site. |
+| `npm run test:clean` | Package install, plugin integration, Joomla updater, uninstall and reinstall checks on a fresh default-version Joomla site. |
 | `npm run test:clean:matrix` | The same clean-install checks for each configured Joomla version. |
 
 For a complete local regression pass across all configured versions, run:
@@ -71,6 +71,8 @@ The PHPUnit suite in [`tests/isolated/`](../tests/isolated/) includes:
   menus, switcher links and cross-domain links to the correct language.
 - **Site configuration:** valid and invalid menu roots, current-domain menu
   items, published cross-domain link targets, and template-style settings.
+- **Plugin configuration:** discovery, form validation, namespace isolation,
+  custom configuration storage, disable/re-enable preservation and runtime access.
 - **Administration and help:** domain and home field options, saving template
   overrides, component help buttons, localized help and English fallback.
 - **Database installation and migration:** a fresh schema can save a domain;
@@ -78,10 +80,12 @@ The PHPUnit suite in [`tests/isolated/`](../tests/isolated/) includes:
   their domain data; and subsequent schema updates are not applied twice. The
   migration test constructs representative legacy tables and invokes Joomla's
   schema updater; it is not an end-to-end upgrade of a complete legacy site.
+  It also checks migration of legacy home IDs into language roots and rejects
+  malformed or ambiguous roots before removing the old column.
 
 ### Individual PHPUnit cases
 
-The suite currently has 42 cases: 29 test methods, with data-provider entries
+The suite currently has 45 cases: 32 test methods, with data-provider entries
 counted separately. The cases below run on each version in the full matrix.
 
 #### Administration, schema and help (10 cases)
@@ -136,7 +140,7 @@ four separate cases:
 22. Multilingual domain, default language.
 23. Multilingual domain, secondary language.
 
-#### Site helpers and configuration (7 cases)
+#### Site helpers and configuration (9 cases)
 
 In [`SiteHelperTest.php`](../tests/isolated/SiteHelperTest.php):
 
@@ -147,6 +151,14 @@ In [`SiteHelperTest.php`](../tests/isolated/SiteHelperTest.php):
 5. `testCrossDomainLinksUseTheTargetRootAndLanguage` - checks target URLs, content, language and restored domain context.
 6. `testDomainTemplateUsesTheSelectedStylesParameters` - applies the selected template style and rejects an unavailable style.
 7. `testMissingSiteStructureFailsDuringInitialisation` - reports an incomplete domain configuration.
+8. `testExtensionConfigReadsNamespacesAndNestedValues` - reads isolated nested settings and defaults.
+9. `testExtensionConfigRejectsInvalidStoredData` - rejects malformed plugin configuration.
+
+#### Domain plugins (1 case)
+
+In [`PluginExtensionTest.php`](../tests/isolated/PluginExtensionTest.php):
+
+1. `testEnabledPluginsProvideValidatedIsolatedConfiguration` - installs an independent plugin and checks discovery, form validation, custom-value storage, isolated saves, disabled settings, re-enabling and runtime access.
 
 #### Release metadata (2 cases)
 
@@ -163,6 +175,8 @@ domain before uninstalling and import it after reinstalling. Before removal,
 Joomla discovers and installs the current package as an update using a local
 test feed, retaining the domain and registering the published update-site URL.
 This tests Joomla's updater but does not publish to or download from GitHub.
+The clean-install checks also run the plugin integration case on each selected
+Joomla version. Its HTTP runtime assertion runs on the default fixture only.
 
 The version-independent safety checks use mocked commands to exercise
 clean-runner cleanup, existing-prefix protection, extraction failure and

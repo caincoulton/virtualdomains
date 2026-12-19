@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="virtualdomains" method="upgrade">
+    <name>PLG_VIRTUALDOMAINS_CUSTOM</name>
+    <author>Virtual Domains</author>
+    <version>1.0.0</version>
+    <description>PLG_VIRTUALDOMAINS_CUSTOM_DESCRIPTION</description>
+    <namespace path="src">Joomla\Plugin\Virtualdomains\Custom</namespace>
+    <files>
+        <folder plugin="custom">services</folder>
+        <folder>src</folder>
+        <folder>forms</folder>
+    </files>
+    <languages folder="language">
+        <language tag="en-GB">en-GB/plg_virtualdomains_custom.ini</language>
+        <language tag="en-GB">en-GB/plg_virtualdomains_custom.sys.ini</language>
+        <language tag="de-DE">de-DE/plg_virtualdomains_custom.ini</language>
+        <language tag="de-DE">de-DE/plg_virtualdomains_custom.sys.ini</language>
+        <language tag="bg-BG">bg-BG/plg_virtualdomains_custom.ini</language>
+        <language tag="bg-BG">bg-BG/plg_virtualdomains_custom.sys.ini</language>
+    </languages>
+</extension>

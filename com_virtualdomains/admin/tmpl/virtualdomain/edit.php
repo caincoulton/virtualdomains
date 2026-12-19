@@ -69,14 +69,14 @@ $wa->useScript('keepalive')
         </fieldset>
 		<?php echo HTMLHelper::_('uitab.endTab'); ?>
 
-		<?php echo HTMLHelper::_('uitab.addTab', 'myTab', 'customconfig', Text::_( 'COM_VIRTUALDOMAINS_TAB_LABEL_CUSTOM_CONFIG' )); ?>
-		<fieldset id="fieldset-associations" class="options-form">
-            <legend><?php echo Text::_('COM_VIRTUALDOMAINS_FIELDSET_LABEL_CUSTOM_CONFIG'); ?></legend>
-            <div>
-            	<?php echo $this->form->renderFieldset('customconfig'); ?>
-            </div>
-        </fieldset>
-		<?php echo HTMLHelper::_('uitab.endTab'); ?>
+		<?php foreach ($this->form->getFieldsets() as $fieldset) : ?>
+			<?php if (!str_starts_with($fieldset->name, 'vdplugin_')) { continue; } ?>
+			<?php echo HTMLHelper::_('uitab.addTab', 'myTab', $fieldset->name, Text::_($fieldset->label ?? $fieldset->name)); ?>
+			<fieldset class="options-form">
+				<?php echo $this->form->renderFieldset($fieldset->name); ?>
+			</fieldset>
+			<?php echo HTMLHelper::_('uitab.endTab'); ?>
+		<?php endforeach; ?>
 
 		<?php echo HTMLHelper::_('uitab.endTabSet'); ?>
 	</div>

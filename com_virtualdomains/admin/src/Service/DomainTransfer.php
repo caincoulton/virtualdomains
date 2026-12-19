@@ -9,10 +9,20 @@ use VirtualDomains\Service\VirtualDomainsService;
 
 final class DomainTransfer
 {
+    /**
+     * Create a transfer service for the current database.
+     *
+     * @param DatabaseInterface $db Joomla database connection.
+     */
     public function __construct(private DatabaseInterface $db)
     {
     }
 
+    /**
+     * Export domain settings with portable menu and template references.
+     *
+     * @return string JSON export document.
+     */
     public function export(): string
     {
         $query = $this->db->getQuery(true)->select('*')
@@ -31,17 +41,20 @@ final class DomainTransfer
                 'domain' => $row->domain,
                 'state' => (int) $row->state,
                 'params' => $this->decodeJson($row->params, 'params'),
-                'custom_config' => $this->decodeJson($row->custom_config, 'custom_config'),
                 'language_roots' => $roots,
                 'template_style' => (int) $row->template_style_id ? $this->exportStyle((int) $row->template_style_id) : null,
-                'legacy_home' => (int) $row->menuid ? $this->exportMenu($row->menuid) : null,
-                'legacy_root' => (int) $row->vdroot_menuid ? $this->exportMenu($row->vdroot_menuid) : null,
             ];
         }
 
         return json_encode(['format' => 'virtualdomains', 'version' => 1, 'domains' => $domains], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     }
 
+    /**
+     * Validate and atomically import a domain export.
+     *
+     * @param string $json JSON export document.
+     * @return int Number of imported domains.
+     */
     public function import(string $json): int
     {
         $document = json_decode($json, false, 512, JSON_THROW_ON_ERROR);
@@ -62,12 +75,10 @@ final class DomainTransfer
                 || !preg_match('/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::[0-9]{1,5})?$/iD', $domain['domain'])
                 || filter_var('http://' . $domain['domain'], FILTER_VALIDATE_URL) === false
                 || !in_array($domain['state'], [-2, 0, 1], true)
-                || !array_key_exists('params', $domain) || !array_key_exists('custom_config', $domain)
-                || !array_key_exists('template_style', $domain)
-                || !array_key_exists('legacy_home', $domain) || !array_key_exists('legacy_root', $domain)) {
+                || !array_key_exists('params', $domain)
+                || !array_key_exists('template_style', $domain)) {
                 throw new \UnexpectedValueException('Invalid domain record in export.');
             }
-
             $key = strtolower($domain['domain']);
             if (isset($hosts[$key])) {
                 throw new \UnexpectedValueException('Duplicate domain in export: ' . $domain['domain']);
@@ -101,12 +112,9 @@ final class DomainTransfer
                 'domain' => $domain['domain'],
                 'state' => $domain['state'],
                 'params' => $this->encodeJson($document->domains[$index]->params, 'params', false),
-                'custom_config' => $this->encodeJson($document->domains[$index]->custom_config, 'custom_config', true),
                 'language_roots' => $languageRoots,
                 'template_style_id' => $style ? (int) $style->id : 0,
                 'template' => $style ? $style->template : '',
-                'menuid' => $domain['legacy_home'] === null ? 0 : $this->importMenu($domain['legacy_home']),
-                'vdroot_menuid' => $domain['legacy_root'] === null ? null : $this->importMenu($domain['legacy_root']),
             ];
         }
 
@@ -135,6 +143,12 @@ final class DomainTransfer
         return count($records);
     }
 
+    /**
+     * Decode the stored language-root collection.
+     *
+     * @param string|null $value Stored JSON.
+     * @return array Decoded language roots.
+     */
     private function decodeRoots(?string $value): array
     {
         if ($value === null || $value === '') {
@@ -153,6 +167,13 @@ final class DomainTransfer
         return $roots;
     }
 
+    /**
+     * Decode a stored JSON field for export.
+     *
+     * @param string|null $value Stored JSON.
+     * @param string $field Field name for error reporting.
+     * @return mixed Decoded JSON value.
+     */
     private function decodeJson(?string $value, string $field): mixed
     {
         if ($value === null || $value === '') {
@@ -165,6 +186,14 @@ final class DomainTransfer
         return $decoded;
     }
 
+    /**
+     * Validate and encode a JSON field for storage.
+     *
+     * @param mixed $value Decoded value.
+     * @param string $field Field name for error reporting.
+     * @param bool $nullable Whether null is permitted.
+     * @return string|null Encoded JSON or null.
+     */
     private function encodeJson(mixed $value, string $field, bool $nullable): ?string
     {
         if ($nullable && $value === null) {
@@ -176,6 +205,12 @@ final class DomainTransfer
         return json_encode($value, JSON_THROW_ON_ERROR);
     }
 
+    /**
+     * Convert a menu ID to a portable reference.
+     *
+     * @param mixed $id Site menu item ID.
+     * @return array Menu type, path and language.
+     */
     private function exportMenu(mixed $id): array
     {
         if ((!is_int($id) && !is_string($id)) || !ctype_digit((string) $id) || (int) $id < 1) {
@@ -192,6 +227,12 @@ final class DomainTransfer
         return $item;
     }
 
+    /**
+     * Resolve a portable menu reference on this installation.
+     *
+     * @param mixed $reference Menu type, path and language.
+     * @return int Matching site menu item ID.
+     */
     private function importMenu(mixed $reference): int
     {
         if (!is_array($reference) || !isset($reference['menutype'], $reference['path'], $reference['language'])
@@ -211,6 +252,12 @@ final class DomainTransfer
         return (int) $ids[0];
     }
 
+    /**
+     * Convert a template style ID to a portable reference.
+     *
+     * @param int $id Site template style ID.
+     * @return array Template name and style title.
+     */
     private function exportStyle(int $id): array
     {
         $query = $this->db->getQuery(true)->select($this->db->quoteName(['template', 'title']))
@@ -223,6 +270,12 @@ final class DomainTransfer
         return $style;
     }
 
+    /**
+     * Resolve a portable template style reference.
+     *
+     * @param mixed $reference Template name and style title.
+     * @return object Matching style ID and template.
+     */
     private function importStyle(mixed $reference): object
     {
         if (!is_array($reference) || !isset($reference['template'], $reference['title'])

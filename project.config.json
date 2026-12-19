@@ -18,6 +18,12 @@
         "category": "system",
         "projectPath": "./plg_system_virtualdomains",
         "enabled": true
+    },{
+        "name": "custom",
+        "type": "plugin",
+        "category": "virtualdomains",
+        "projectPath": "./plg_virtualdomains_custom",
+        "enabled": true
     }],
 	"emails": [],
 	"watch": {
@@ -36,7 +42,8 @@
         "include": [
             "com_virtualdomains",
 			"lib_virtualdomains",
-            "plg_system_virtualdomains"
+            "plg_system_virtualdomains",
+            "plg_virtualdomains_custom"
         ],
 		"output": "./dist"
 	}

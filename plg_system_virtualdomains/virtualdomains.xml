@@ -8,7 +8,7 @@
     <author>Cain Coulton</author>
     <authorEmail>cain@coultoncreation.com</authorEmail>
     <authorUrl>https://github.com/caincoulton/virtualdomains</authorUrl>
-	<version>6.2.3</version>
+	<version>6.3.0</version>
 	<description>Run separate websites within a single Joomla! instance using Virtual Domains.</description>
 
     <namespace path="src">Joomla\Plugin\System\VirtualDomains</namespace>

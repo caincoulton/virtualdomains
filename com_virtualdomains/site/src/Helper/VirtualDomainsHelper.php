@@ -137,27 +137,7 @@ abstract class VirtualDomainsHelper
             return $config;
         }
 
-        $customConfig = json_decode(
-            $domain->custom_config ?? '{}'
-        );
-
-        if (!$customConfig) {
-            return $config;
-        }
-
-        foreach ($customConfig as $row) {
-
-            if (
-                empty($row->key)
-                || !isset($row->value)
-            ) {
-                continue;
-            }
-
-            $config->{$row->key} = $row->value;
-        }
-
-        return $config;
+        return (object) $vd->getExtensionConfig($domain, 'custom', null, []);
     }
 
     /**

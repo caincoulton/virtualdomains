@@ -375,6 +375,11 @@ Site B
 
 Both sites may use the same template while exposing different values.
 
+Enable the **Virtual Domains - Custom Configuration** plugin to edit these
+values. Existing values and helper consumers continue to work while the
+plugin is disabled. Domain configuration plugins are documented in
+[Plugin extensibility](docs/PLUGIN-EXTENSIBILITY.md).
+
 Template configuration values can be accessed using:
 
 ```php

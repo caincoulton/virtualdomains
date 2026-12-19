@@ -28,6 +28,9 @@ fi
 
 echo "$checksum  $archive" | shasum -a 256 -c
 ddev start
+if [[ ! -x vendor/bin/phpunit ]]; then
+    ddev composer install --no-interaction --no-scripts
+fi
 bash tests/build-package.sh
 
 fresh="$(mktemp -d "$runtime/fresh-XXXXXXXX")"
@@ -111,6 +114,7 @@ install_package() {
 
 install_package
 ddev exec php tests/clean-install-check.php "$container_site" installed
+ddev exec env VD_PLUGIN_TEST_SITE="$container_site" vendor/bin/phpunit -c tests/phpunit.ddev.xml --filter PluginExtensionTest
 version="$(php -r '$manifest = simplexml_load_file("pkg_virtualdomains.xml"); if ($manifest === false) { exit(1); } echo $manifest->version;')"
 php scripts/generate-update.php "v$version" > "$fresh/vd-update.xml"
 ddev mutagen sync

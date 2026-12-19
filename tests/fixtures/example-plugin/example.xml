@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="virtualdomains" method="upgrade">
+    <name>Virtual Domains Test Example</name>
+    <version>1.0.0</version>
+    <namespace path="src">Joomla\Plugin\Virtualdomains\Example</namespace>
+    <files>
+        <folder plugin="example">services</folder>
+        <folder>src</folder>
+        <folder>forms</folder>
+    </files>
+</extension>
