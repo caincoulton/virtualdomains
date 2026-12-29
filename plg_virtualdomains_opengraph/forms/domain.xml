@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+    <fieldset name="opengraph" label="PLG_VIRTUALDOMAINS_OPENGRAPH_SETTINGS" columns="col-12 col-lg-9">
+        <field name="image" type="media" label="PLG_VIRTUALDOMAINS_OPENGRAPH_IMAGE"
+               description="PLG_VIRTUALDOMAINS_OPENGRAPH_IMAGE_DESC" filter="string" />
+    </fieldset>
+</form>

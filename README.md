@@ -4,15 +4,13 @@
 
 Virtual Domains allows multiple independent websites to be hosted within a single Joomla installation while maintaining clear separation between sites, templates, navigation structures, languages, and shared resources.
 
-Virtual Domains 2.x is a complete architectural overhaul of the original Virtual Domains system.
+Existing installations can be upgraded, but may require menu restructuring. See the [migration guide](docs/MIGRATION.md).
 
-While existing installations can technically be upgraded, most sites will require menu restructuring to take full advantage of the new architecture. The upgrade process should be viewed as a migration rather than a simple version update.
-
-The primary goal of the redesign is:
+The primary goal is:
 
 > Define site boundaries and allow Joomla to handle everything else.
 
-Where possible, Virtual Domains now relies on Joomla's native routing, language handling, ACL, templates, menu management, and associations rather than duplicating or overriding them.
+Where possible, Virtual Domains relies on Joomla's native routing, language handling, ACL, templates, menu management, and associations.
 
 ---
 
@@ -101,8 +99,6 @@ Global Resources
     ↓
 404
 ```
-
-This replaces several legacy features from previous versions.
 
 ---
 
@@ -417,9 +413,10 @@ an exception.
 
 ---
 
-# Removed Legacy Features
+# Legacy migration: removed features
 
-Several features from previous versions have been intentionally removed.
+When migrating from a legacy Virtual Domains installation, use the following
+alternatives for removed features.
 
 ## Menu Filtering
 
@@ -705,4 +702,4 @@ Virtual Domains 2.x is built around the following principles:
 9. Site-specific configuration belongs on the Virtual Domain record.
 10. If Joomla already solves a problem natively, Virtual Domains should not replace it.
 
-Following these rules produces simpler configurations, cleaner routing, and a significantly smaller maintenance burden than previous versions.
+Following these rules supports clear configuration and routing.

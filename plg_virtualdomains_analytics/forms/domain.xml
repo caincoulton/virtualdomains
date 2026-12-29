@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+    <fieldset name="analytics" label="PLG_VIRTUALDOMAINS_ANALYTICS_SETTINGS"
+              addruleprefix="Joomla\Plugin\Virtualdomains\Analytics\Rule" columns="col-12 col-lg-9">
+        <field name="gtm" type="text" label="PLG_VIRTUALDOMAINS_ANALYTICS_GTM"
+               description="PLG_VIRTUALDOMAINS_ANALYTICS_GTM_DESC" hint="GTM-XXXXXXX"
+               filter="string" validate="TrackingId" message="PLG_VIRTUALDOMAINS_ANALYTICS_INVALID" />
+        <field name="ga4" type="text" label="PLG_VIRTUALDOMAINS_ANALYTICS_GA4"
+               description="PLG_VIRTUALDOMAINS_ANALYTICS_GA4_DESC" hint="G-XXXXXXXXXX"
+               filter="string" validate="TrackingId" message="PLG_VIRTUALDOMAINS_ANALYTICS_INVALID" />
+    </fieldset>
+</form>

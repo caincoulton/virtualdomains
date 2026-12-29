@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="virtualdomains" method="upgrade">
+    <name>PLG_VIRTUALDOMAINS_OPENGRAPH</name>
+    <author>Virtual Domains</author>
+    <version>1.0.0</version>
+    <description>PLG_VIRTUALDOMAINS_OPENGRAPH_DESCRIPTION</description>
+    <namespace path="src">Joomla\Plugin\Virtualdomains\Opengraph</namespace>
+    <files><folder plugin="opengraph">services</folder><folder>src</folder><folder>forms</folder></files>
+    <languages folder="language">
+        <language tag="en-GB">en-GB/plg_virtualdomains_opengraph.ini</language>
+        <language tag="en-GB">en-GB/plg_virtualdomains_opengraph.sys.ini</language>
+    </languages>
+</extension>

@@ -69,10 +69,11 @@ final class AdminFieldTest extends TestCase
             'email' => $username . '@example.invalid', 'groups' => [8], 'block' => 0,
         ];
         self::assertTrue($user->bind($details), (string) $user->getError());
-        $mailPlugin = $db->setQuery(
-            "SELECT extension_id, enabled FROM #__extensions WHERE type = 'plugin' AND folder = 'virtualdomains' AND element = 'mail'"
-        )->loadObject();
-        self::assertNotNull($mailPlugin);
+        $plugins = $db->setQuery(
+            "SELECT element, extension_id, enabled FROM #__extensions WHERE type = 'plugin' AND folder = 'virtualdomains'"
+            . " AND element IN ('mail', 'metadata', 'custom', 'analytics', 'favicons', 'opengraph')"
+        )->loadObjectList('element');
+        self::assertCount(6, $plugins);
         $exampleId = (int) $db->setQuery(
             "SELECT extension_id FROM #__extensions WHERE type = 'plugin' AND folder = 'virtualdomains' AND element = 'example'"
         )->loadResult();
@@ -92,7 +93,9 @@ final class AdminFieldTest extends TestCase
             )->loadResult();
             self::assertGreaterThan(0, $exampleId);
             $db->setQuery('UPDATE #__extensions SET enabled = 1 WHERE extension_id = ' . $exampleId)->execute();
-            $db->setQuery('UPDATE #__extensions SET enabled = 1 WHERE extension_id = ' . (int) $mailPlugin->extension_id)->execute();
+            foreach ($plugins as $plugin) {
+                $db->setQuery('UPDATE #__extensions SET enabled = 1 WHERE extension_id = ' . (int) $plugin->extension_id)->execute();
+            }
             Factory::getCache('com_plugins')->clean();
             sleep(3);
             $mailpit = curl_init('http://127.0.0.1:8025/api/v1/search?query=' . rawurlencode('to:' . $username . '@example.invalid'));
@@ -187,6 +190,13 @@ final class AdminFieldTest extends TestCase
             $edit = $request($base . '?option=com_virtualdomains&task=virtualdomain.add');
             self::assertTrue($document->loadHTML($edit, LIBXML_NOERROR | LIBXML_NOWARNING));
             $xpath = new \DOMXPath($document);
+            $tabs = $xpath->query('//*[@id="myTab"]/joomla-tab-element');
+            self::assertNotFalse($tabs);
+            $tabNames = array_map(static fn ($tab) => $tab->getAttribute('name'), iterator_to_array($tabs));
+            self::assertSame(
+                ['Details', 'Analytics', 'Example', 'Favicons', 'Layout', 'Mail', 'Metadata', 'Open Graph', 'Plain', 'Custom Configuration'],
+                $tabNames
+            );
             self::assertSame(1, $xpath->query('//*[@id="details"]//input[@name="jform[params][sitename]"]')->length);
             self::assertSame(1, $xpath->query('//fieldset[.//input[@name="jform[params][sitename]"]]/preceding-sibling::fieldset[1][.//input[@name="jform[domain]"]]')->length);
             self::assertSame(0, $xpath->query('//*[@id="siteconfig"]')->length);
@@ -201,6 +211,17 @@ final class AdminFieldTest extends TestCase
             $standalone = '//*[@id="vdplugin_7_example_settings"]';
             self::assertSame(1, $xpath->query($standalone . '//div[@class="row"]/div[@class="col-12 col-lg-8"]/fieldset[not(legend) and .//input[@name="jform[params][plugins][example][title]"]]')->length);
             self::assertSame(1, $xpath->query('//*[@id="vdplugin_7_example_plain"]/fieldset[not(legend) and .//input[@name="jform[params][plugins][example][plain_value]"]]')->length);
+            $db->setQuery('UPDATE #__extensions SET enabled = 0 WHERE extension_id = ' . (int) $plugins['custom']->extension_id)->execute();
+            Factory::getCache('com_plugins')->clean();
+            $withoutCustom = $request($base . '?option=com_virtualdomains&task=virtualdomain.add');
+            $withoutCustomDocument = new \DOMDocument();
+            self::assertTrue($withoutCustomDocument->loadHTML($withoutCustom, LIBXML_NOERROR | LIBXML_NOWARNING));
+            $withoutCustomTabs = (new \DOMXPath($withoutCustomDocument))->query('//*[@id="myTab"]/joomla-tab-element');
+            self::assertNotFalse($withoutCustomTabs);
+            self::assertSame(array_slice($tabNames, 0, -1), array_map(
+                static fn ($tab) => $tab->getAttribute('name'),
+                iterator_to_array($withoutCustomTabs)
+            ));
             foreach (['sendmail' => 'sendmail', 'smtphost' => 'smtp', 'smtpport' => 'smtp',
                 'smtpsecure' => 'smtp', 'smtpauth' => 'smtp', 'smtpuser' => 'smtp', 'smtppass' => 'smtp'] as $field => $transport) {
                 $nodes = $xpath->query($mailTab . '//*[@name="jform[params][plugins][mail][' . $field . ']"]/ancestor::*[@data-showon][1]');
@@ -319,8 +340,10 @@ final class AdminFieldTest extends TestCase
             if ($exampleId > 0) {
                 self::assertNotFalse($installer->uninstall('plugin', $exampleId));
             }
-            $db->setQuery('UPDATE #__extensions SET enabled = ' . (int) $mailPlugin->enabled
-                . ' WHERE extension_id = ' . (int) $mailPlugin->extension_id)->execute();
+            foreach ($plugins as $plugin) {
+                $db->setQuery('UPDATE #__extensions SET enabled = ' . (int) $plugin->enabled
+                    . ' WHERE extension_id = ' . (int) $plugin->extension_id)->execute();
+            }
             Factory::getCache('com_plugins')->clean();
             if ($curl !== null && $curl !== false) {
                 curl_close($curl);

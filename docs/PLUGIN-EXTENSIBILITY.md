@@ -7,6 +7,27 @@ Install and enable plugins through Joomla's extension manager. The bundled
 custom key/value rows. The bundled **Mail** and **Metadata** plugins are
 enabled when first installed to preserve existing overrides. Their enabled
 state is retained on subsequent updates; disabling either stops its overrides.
+The bundled **Favicons**, **Open Graph** and **Analytics** plugins are
+installed disabled. Enable each one explicitly before configuring its
+per-domain fields.
+
+Favicons accepts an optional multi-size ICO, SVG, 48 x 48 PNG and 180 x 180
+Apple touch PNG. Supply correctly sized files; the plugin does not generate
+or resize images. When any icon is configured, it replaces template icons.
+With no configured icons, Joomla's normal template behavior is retained.
+
+Open Graph emits Open Graph, Twitter and canonical tags. It uses article
+metadata for articles under category menus, then menu metadata. When no
+article image is available, it uses the per-domain social image (recommended
+1200 x 630), which is configured separately from browser icons. Avoid enabling
+other extensions that generate the same tags to prevent conflicts.
+
+Analytics accepts a GTM container ID and/or a standalone GA4 measurement
+ID per domain. Configured tags load on HTML pages; an existing consent
+solution must manage consent and any required blocking. Do not configure
+the same GA4 property both directly and inside GTM, or it may track twice.
+GTM's noscript iframe is inserted after the opening body tag. An appropriate
+Content Security Policy must permit Google's scripts and iframe.
 
 ## Domain fields
 
@@ -38,6 +59,8 @@ fieldset naming rules and must not match an ungrouped fieldset name in the
 same plugin. Grouped fieldsets have legends and default to half-width columns
 from the medium breakpoint; ungrouped fieldsets default to full width without
 a legend. The first fieldset supplies the tab label.
+The Details tab appears first, followed by plugin tabs sorted by their
+translated labels. The bundled Custom Configuration plugin's tabs appear last.
 
 Set the optional `columns` attribute on any fieldset to choose its Bootstrap 5
 grid classes. Use space-separated `col`, `col-auto` or `col-1` through `col-12`

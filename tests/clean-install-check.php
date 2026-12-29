@@ -54,6 +54,9 @@ foreach ([
     ['plugin', 'custom', 'virtualdomains'],
     ['plugin', 'mail', 'virtualdomains'],
     ['plugin', 'metadata', 'virtualdomains'],
+    ['plugin', 'favicons', 'virtualdomains'],
+    ['plugin', 'opengraph', 'virtualdomains'],
+    ['plugin', 'analytics', 'virtualdomains'],
 ] as [$type, $element, $folder]) {
     $query = $db->getQuery(true)
         ->select('COUNT(*)')
@@ -71,6 +74,14 @@ if (!$removed) {
             "SELECT enabled FROM #__extensions WHERE type = 'plugin' AND folder = 'virtualdomains' AND element = " . $db->quote($element)
         )->loadResult();
         requireCheck((int) $enabled === 1, "The $element plugin was not enabled on installation");
+    }
+    if ($argv[2] === 'installed') {
+        foreach (['favicons', 'opengraph', 'analytics'] as $element) {
+            $enabled = $db->setQuery(
+                "SELECT enabled FROM #__extensions WHERE type = 'plugin' AND folder = 'virtualdomains' AND element = " . $db->quote($element)
+            )->loadResult();
+            requireCheck((int) $enabled === 0, "The $element plugin must be disabled on installation");
+        }
     }
 }
 

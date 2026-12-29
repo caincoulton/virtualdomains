@@ -12,6 +12,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\Layout\LayoutHelper;
 use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\CMS\Router\Route;
+use Joomla\String\StringHelper;
 
 /** @var Joomla\CMS\WebAsset\WebAssetManager $wa */
 $wa = $this->document->getWebAssetManager();
@@ -55,12 +56,18 @@ $wa->useScript('keepalive')
 			<?php if (!str_starts_with($fieldset->name, 'vdplugin_')) { continue; } ?>
 			<?php
 			$tab = $fieldset->tab ?? $fieldset->name;
-			$pluginTabs[$tab]['label'] = $pluginTabs[$tab]['label'] ?? ($fieldset->tablabel ?? $fieldset->label ?? $tab);
+			$pluginTabs[$tab]['label'] = $pluginTabs[$tab]['label'] ?? Text::_($fieldset->tablabel ?? $fieldset->label ?? $tab);
+			$pluginTabs[$tab]['custom'] = str_starts_with($fieldset->name, 'vdplugin_6_custom_');
 			$pluginTabs[$tab]['fieldsets'][] = $fieldset;
 			?>
 		<?php endforeach; ?>
+		<?php
+		uasort($pluginTabs, static function (array $a, array $b): int {
+			return ($a['custom'] <=> $b['custom']) ?: StringHelper::strcasecmp($a['label'], $b['label']);
+		});
+		?>
 		<?php foreach ($pluginTabs as $tab => $pluginTab) : ?>
-			<?php echo HTMLHelper::_('uitab.addTab', 'myTab', $tab, Text::_($pluginTab['label'])); ?>
+			<?php echo HTMLHelper::_('uitab.addTab', 'myTab', $tab, $pluginTab['label']); ?>
 			<?php $grouped = isset($pluginTab['fieldsets'][0]->tab); ?>
 			<?php if ($grouped || isset($pluginTab['fieldsets'][0]->columns)) : ?>
 				<div class="row">

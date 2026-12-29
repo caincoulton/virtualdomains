@@ -36,6 +36,24 @@
         "category": "virtualdomains",
         "projectPath": "./plg_virtualdomains_metadata",
         "enabled": true
+    },{
+        "name": "favicons",
+        "type": "plugin",
+        "category": "virtualdomains",
+        "projectPath": "./plg_virtualdomains_favicons",
+        "enabled": true
+    },{
+        "name": "opengraph",
+        "type": "plugin",
+        "category": "virtualdomains",
+        "projectPath": "./plg_virtualdomains_opengraph",
+        "enabled": true
+    },{
+        "name": "analytics",
+        "type": "plugin",
+        "category": "virtualdomains",
+        "projectPath": "./plg_virtualdomains_analytics",
+        "enabled": true
     }],
 	"emails": [],
 	"watch": {
@@ -57,7 +75,10 @@
             "plg_system_virtualdomains",
             "plg_virtualdomains_custom",
             "plg_virtualdomains_mail",
-            "plg_virtualdomains_metadata"
+            "plg_virtualdomains_metadata",
+            "plg_virtualdomains_favicons",
+            "plg_virtualdomains_opengraph",
+            "plg_virtualdomains_analytics"
         ],
 		"output": "./dist"
 	}

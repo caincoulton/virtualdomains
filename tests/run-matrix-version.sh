@@ -59,7 +59,8 @@ if [[ ! "$suffix" =~ ^[a-z0-9]{8}$ || "$(project_owner)" != none ]]; then
 fi
 
 rsync -a "$root/com_virtualdomains" "$root/lib_virtualdomains" "$root/plg_system_virtualdomains" \
-    "$root/plg_virtualdomains_custom" "$root/plg_virtualdomains_mail" "$root/plg_virtualdomains_metadata" "$root/scripts" "$work/"
+    "$root/plg_virtualdomains_custom" "$root/plg_virtualdomains_mail" "$root/plg_virtualdomains_metadata" \
+    "$root/plg_virtualdomains_favicons" "$root/plg_virtualdomains_opengraph" "$root/plg_virtualdomains_analytics" "$root/scripts" "$work/"
 rsync -a --exclude='/.runtime/' "$root/tests/" "$work/tests/"
 cp "$root/pkg_virtualdomains.xml" "$root/composer.json" "$root/composer.lock" "$work/"
 if [[ -d "$root/vendor" ]]; then

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+    <fieldset name="favicons" label="PLG_VIRTUALDOMAINS_FAVICONS_SETTINGS" columns="col-12 col-lg-9">
+        <field name="ico" type="media" label="PLG_VIRTUALDOMAINS_FAVICONS_ICO" description="PLG_VIRTUALDOMAINS_FAVICONS_ICO_DESC" filter="string" />
+        <field name="svg" type="media" label="PLG_VIRTUALDOMAINS_FAVICONS_SVG" filter="string" />
+        <field name="png" type="media" label="PLG_VIRTUALDOMAINS_FAVICONS_PNG" filter="string" />
+        <field name="apple" type="media" label="PLG_VIRTUALDOMAINS_FAVICONS_APPLE" filter="string" />
+    </fieldset>
+</form>

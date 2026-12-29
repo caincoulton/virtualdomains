@@ -14,11 +14,14 @@
     
     <files>
         <file type="component" id="com_virtualdomains">com_virtualdomains.zip</file>
-        <file type="library"  id="virtualdomains">lib_virtualdomains.zip</file>
-        <file type="plugin" id="virtualdomains" group="system">plg_system_virtualdomains.zip</file>
-        <file type="plugin" id="custom" group="virtualdomains">plg_virtualdomains_custom.zip</file>
-        <file type="plugin" id="mail" group="virtualdomains">plg_virtualdomains_mail.zip</file>
-        <file type="plugin" id="metadata" group="virtualdomains">plg_virtualdomains_metadata.zip</file>
+        <file type="library"  id="lib_virtualdomains">lib_virtualdomains.zip</file>
+        <file type="plugin" id="plg_vd_virtualdomains" group="system">plg_system_virtualdomains.zip</file>
+        <file type="plugin" id="plg_vd_custom" group="virtualdomains">plg_virtualdomains_custom.zip</file>
+        <file type="plugin" id="plg_vd_mail" group="virtualdomains">plg_virtualdomains_mail.zip</file>
+        <file type="plugin" id="plg_vd_metadata" group="virtualdomains">plg_virtualdomains_metadata.zip</file>
+        <file type="plugin" id="plg_vd_favicons" group="virtualdomains">plg_virtualdomains_favicons.zip</file>
+        <file type="plugin" id="plg_vd_opengraph" group="virtualdomains">plg_virtualdomains_opengraph.zip</file>
+        <file type="plugin" id="plg_vd_analytics" group="virtualdomains">plg_virtualdomains_analytics.zip</file>
     </files>
     
     <updateservers>
