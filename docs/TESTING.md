@@ -67,6 +67,8 @@ The PHPUnit suite in [`tests/isolated/`](../tests/isolated/) includes:
 - **Site routing and boundaries:** domain and language isolation; expected
   homes, pages and aliases; rejected cross-domain pages and menu IDs; clean
   menu and article links; hidden infrastructure paths; and shared pages.
+  Sitemap-style `Route::link('site', ...)` calls also cover VD Root,
+  VD Container and VD Global menu items through the component router.
 - **Multilingual behavior:** English and French homes, language-specific
   menus, switcher links and cross-domain links to the correct language.
 - **Site configuration:** valid and invalid menu roots, current-domain menu

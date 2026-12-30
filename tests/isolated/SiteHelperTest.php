@@ -10,6 +10,7 @@ use Joomla\CMS\Event\Application\AfterInitialiseEvent;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\LanguageFactoryInterface;
 use Joomla\CMS\Plugin\PluginHelper;
+use Joomla\CMS\Router\Route;
 use Joomla\CMS\Router\SiteRouter;
 use Joomla\CMS\Session\Session;
 use Joomla\CMS\Uri\Uri;
@@ -27,6 +28,38 @@ use VirtualDomains\Tests\Fixture;
 
 final class SiteHelperTest extends TestCase
 {
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    #[WithoutErrorHandler]
+    public function testSitemapLinksCanRouteInfrastructureMenuItems(): void
+    {
+        self::bootSite();
+        $service = VirtualDomainsService::getInstance();
+        $service->setCurrentDomain($service->findByHost(Fixture::host('alpha')));
+        $router = Factory::getContainer()->get(SiteRouter::class);
+        $rule = new VirtualDomainRule();
+        $router->attachBuildRule([$rule, 'build']);
+
+        foreach ([201, 203, 240] as $id) {
+            $item = Factory::getApplication()->getMenu()->getItem($id);
+            self::assertNotNull($item);
+            $url = Route::link('site', $item->link . '&Itemid=' . $id, false);
+            self::assertStringNotContainsString('alpha-root', $url);
+            self::assertStringNotContainsString('alpha-container', $url);
+            self::assertStringNotContainsString('global-root', $url);
+        }
+        self::assertSame('/alpha-page.html', Route::link('site', 'index.php?Itemid=204', false));
+
+        $componentRouter = $router->getComponentRouter('com_virtualdomains');
+        $query = ['option' => 'com_virtualdomains', 'view' => 'vdcontainer', 'Itemid' => 203];
+        self::assertSame($query, $componentRouter->preprocess($query));
+        self::assertSame([], $componentRouter->build($query));
+        self::assertSame('vdcontainer', $query['view']);
+        $segments = ['unknown'];
+        self::assertSame([], $componentRouter->parse($segments));
+        self::assertSame(['unknown'], $segments);
+    }
+
     /**
      * Verify plugin namespaces, nested values and defaults.
      *
