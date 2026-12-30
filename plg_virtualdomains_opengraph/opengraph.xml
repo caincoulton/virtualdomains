@@ -3,6 +3,7 @@
     <name>PLG_VIRTUALDOMAINS_OPENGRAPH</name>
     <author>Virtual Domains</author>
     <version>1.0.0</version>
+    <creationDate>December 2026</creationDate>
     <description>PLG_VIRTUALDOMAINS_OPENGRAPH_DESCRIPTION</description>
     <namespace path="src">Joomla\Plugin\Virtualdomains\Opengraph</namespace>
     <files><folder plugin="opengraph">services</folder><folder>src</folder><folder>forms</folder></files>

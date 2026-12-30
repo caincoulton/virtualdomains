@@ -3,6 +3,7 @@
     <name>PLG_VIRTUALDOMAINS_FAVICONS</name>
     <author>Virtual Domains</author>
     <version>1.0.0</version>
+    <creationDate>December 2026</creationDate>
     <description>PLG_VIRTUALDOMAINS_FAVICONS_DESCRIPTION</description>
     <namespace path="src">Joomla\Plugin\Virtualdomains\Favicons</namespace>
     <files><folder plugin="favicons">services</folder><folder>src</folder><folder>forms</folder></files>

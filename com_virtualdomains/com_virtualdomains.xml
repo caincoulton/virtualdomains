@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <extension type="component" version="6.0.0" method="upgrade">
     <name>Virtual Domains</name>
-    <creationDate>February 2022</creationDate>
+    <creationDate>December 2026</creationDate>
     <url>https://github.com/caincoulton/virtualdomains</url>
     <copyright>Copyright (C) 2008 Open Source Matters. All rights reserved.</copyright>
     <license>http://www.gnu.org/licenses/gpl-2.0.html GNU/GPL</license>
@@ -31,6 +31,7 @@
 
     <files folder="site">
         <folder>src</folder>
+        <folder>tmpl</folder>
     </files>
 
     <media destination="com_virtualdomains" folder="media">

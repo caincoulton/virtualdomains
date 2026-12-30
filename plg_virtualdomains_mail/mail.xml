@@ -3,6 +3,7 @@
     <name>PLG_VIRTUALDOMAINS_MAIL</name>
     <author>Virtual Domains</author>
     <version>1.0.0</version>
+    <creationDate>December 2026</creationDate>
     <description>PLG_VIRTUALDOMAINS_MAIL_DESCRIPTION</description>
     <namespace path="src">Joomla\Plugin\Virtualdomains\Mail</namespace>
     <scriptfile>script.php</scriptfile>
